@@ -1,0 +1,10 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Schaltet den stündlichen Sicherungs-Timer für alle Benutzer frei (Standard für
+# Benutzer-Timer in Paketen). Wirkt erst bei der nächsten Anmeldung; ohne
+# eingerichtetes Sicherungsziel tut der Timer nichts.
+set -e
+if [ "$1" = "configure" ] && command -v systemctl >/dev/null 2>&1; then
+    systemctl --global enable eisscholle-sichern.timer >/dev/null 2>&1 || true
+fi
+exit 0

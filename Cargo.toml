@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Eisscholle: Cargo-Workspace
+#
+# Warum ein Workspace? Kern, Kommandozeile, Hintergrunddienst und die beiden
+# Oberflächen (iced und KDE/Qt) teilen sich dieselbe Logik. Alles Wichtige
+# liegt in `eisscholle-core`; die anderen Crates sind dünne Hüllen darum.
+# So kann später jemand aus der Community ein weiteres Frontend bauen, ohne den
+# Kern anzufassen.
+
+[workspace]
+resolver = "3"
+members = [
+    "crates/core",
+    "crates/cli",
+    "crates/daemon",
+    "crates/gui-iced",
+    "crates/gui-kde",
+]
+
+# Gemeinsame Paketdaten: einmal hier pflegen, alle Crates erben sie.
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "GPL-3.0-or-later"
+publish = false
+
+# Gemeinsame Lint-Regeln. `unsafe` ist komplett verboten: Ein Backup-Programm
+# soll an keiner Stelle auf Speichertricks angewiesen sein.
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# Kleinere, schnellere Programme für das Paket. `strip` entfernt Debug-Symbole,
+# `lto = "thin"` lässt den Compiler über Crate-Grenzen optimieren.
+[profile.release]
+lto = "thin"
+strip = true
+codegen-units = 4

@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[package]
+name = "eisscholle-gui-iced"
+description = "Sicherung mit früheren Versionen (Time-Machine-Art)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "eisscholle-iced"
+path = "src/main.rs"
+
+[dependencies]
+eisscholle-core = { path = "../core" }
+
+# iced ohne Standard-Features, damit kein X11-Backend im Programm landet.
+# Die Standard-Features enthalten `x11` und `wayland`; wir wollen nur `wayland`
+# (Vorgabe: läuft unter einer reinen Wayland-Sitzung, ohne X11/XWayland).
+#
+#   wayland               Fenster über das Wayland-Protokoll
+#   wgpu + tiny-skia      Grafikkarte, mit Software-Zeichnen als Rückfall
+#   thread-pool           Hintergrundaufgaben
+#   linux-theme-detection hell/dunkel aus dem Portal lesen (kommt später ins Spiel)
+#   svg                   Symbole der Seitenleiste als SVG
+#   crisp                 scharfe Linien bei kleinen Größen
+[dependencies.iced]
+version = "0.14"
+default-features = false
+features = ["wayland", "wgpu", "tiny-skia", "thread-pool", "linux-theme-detection", "svg", "crisp"]
+
+[lints]
+workspace = true
+
+# D-Bus-Zugriff auf den Eisscholle-Dienst (asynchron, damit die Oberfläche beim
+# Warten auf die Antwort nicht einfriert).
+[dependencies.zbus]
+version = "5"
+
+# ----------------------------------------------------------------------------
+# Debian-Paket `eisscholle` (gebaut mit `cargo deb -p eisscholle-gui-iced`).
+# Es enthält alle Programme des Projekts: Kommandozeile, Dienst und iced-Oberfläche.
+# Vorher muss `cargo build --release --workspace` gelaufen sein.
+# ----------------------------------------------------------------------------
+[package.metadata.deb]
+name = "eisscholle"
+maintainer = "Eisscholle Community <eisscholle@example.invalid>"
+copyright = "Eisscholle-Mitwirkende, GPL-3.0-or-later"
+license-file = ["../../packaging/debian/copyright", "0"]
+changelog = "../../packaging/debian/changelog"
+extended-description = """\
+Eisscholle sichert dein Zuhause in der Art von Time Machine: Platte einstecken, \
+einmal einrichten, fertig. Frühere Fassungen einzelner Dateien holst du über \
+Dolphin als Kopie zurück. Die Sicherung läuft ohne Root und greift nicht ins \
+System ein; das Passwort liegt im Schlüsselbund. Die Sicherung selbst übernimmt restic."""
+section = "utils"
+priority = "optional"
+# Dynamisch geladene Bibliotheken (Wayland, Tastatur, Grafik) erkennt `$auto` nicht.
+depends = "$auto, libwayland-client0, libxkbcommon0, libvulkan1 | libgl1"
+# restic, udisks2 und ein Schlüsselbund sind bewusst nur empfohlen: Das Paket lässt sich
+# auch ohne sie installieren, und die Oberfläche installiert Fehlendes auf Wunsch nach.
+recommends = "restic, udisks2, kwallet6 | gnome-keyring, packagekit, mesa-vulkan-drivers | libgl1-mesa-dri, qml6-module-org-kde-kirigami, qml6-module-org-kde-kirigamiaddons-formcard, qml6-module-org-kde-desktop"
+maintainer-scripts = "../../packaging/debian"
+assets = [
+    ["target/release/eisscholle", "usr/bin/", "755"],
+    ["target/release/eisscholle-daemon", "usr/bin/", "755"],
+    ["target/release/eisscholle-start", "usr/bin/", "755"],
+    ["target/release/eisscholle-tray", "usr/bin/", "755"],
+    ["target/release/eisscholle-iced", "usr/bin/", "755"],
+    ["target/release/eisscholle-kde", "usr/bin/", "755"],
+    ["../../packaging/systemd/eisscholle-daemon.service", "usr/lib/systemd/user/", "644"],
+    ["../../packaging/systemd/eisscholle-sichern.service", "usr/lib/systemd/user/", "644"],
+    ["../../packaging/systemd/eisscholle-sichern.timer", "usr/lib/systemd/user/", "644"],
+    ["../../packaging/dbus/org.eisscholle.Daemon1.service", "usr/share/dbus-1/services/", "644"],
+    ["../../packaging/desktop/eisscholle.desktop", "usr/share/applications/", "644"],
+    ["../../packaging/dolphin/eisscholle-versionen.desktop", "usr/share/kio/servicemenus/", "644"],
+    ["../../packaging/appdata/org.eisscholle.Eisscholle.metainfo.xml", "usr/share/metainfo/", "644"],
+    ["../../packaging/icons/eisscholle.svg", "usr/share/icons/hicolor/scalable/apps/", "644"],
+    ["../../README.md", "usr/share/doc/eisscholle/", "644"],
+    ["../../website/index.html", "usr/share/doc/eisscholle/website/", "644"],
+]

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<component type="desktop-application">
+  <id>org.eisscholle.Eisscholle</id>
+  <metadata_license>FSFAP</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Eisscholle</name>
+  <summary>Einfache Sicherung mit früheren Versionen für KDE Plasma</summary>
+  <description>
+    <p>
+      Eisscholle sichert dein persönliches Zuhause in der Art von Time Machine:
+      externe Platte anstecken, einmal einrichten, fertig.
+    </p>
+    <p>
+      Frühere Fassungen einzelner Dateien holst du bequem über die Zeitleiste
+      oder direkt aus dem Rechtsklickmenü von Dolphin als Kopie zurück.
+    </p>
+  </description>
+  <launchable type="desktop-id">eisscholle-kde.desktop</launchable>
+  <url type="homepage">https://eisscholle.rust-werkstatt.de</url>
+  <provides>
+    <binary>eisscholle-kde</binary>
+  </provides>
+  <categories>
+    <category>System</category>
+    <category>Utility</category>
+    <category>Archiving</category>
+  </categories>
+  <content_rating type="oars-1.1" />
+</component>

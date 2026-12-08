@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Benutzerdienst der Eisscholle: läuft als der Nutzer selbst, ohne Root.
+# Wird per D-Bus-Aktivierung gestartet, sobald eine Oberfläche ihn braucht.
+[Unit]
+Description=Eisscholle: Hintergrunddienst für Sicherungen
+
+[Service]
+Type=dbus
+BusName=org.eisscholle.Daemon1
+ExecStart=/usr/bin/eisscholle-daemon
+# Der Dienst soll das System nicht anfassen: nur das eigene Zuhause lesen/schreiben.
+NoNewPrivileges=yes
+ProtectSystem=strict
+PrivateTmp=yes

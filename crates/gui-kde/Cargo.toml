@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[package]
+name = "eisscholle-gui-kde"
+description = "Oberfläche der Eisscholle für KDE Plasma (Qt6/QML/Kirigami über cxx-qt)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "eisscholle-kde"
+path = "src/main.rs"
+
+[dependencies]
+cxx = "1.0"
+cxx-qt = "0.10"
+cxx-qt-lib = { version = "0.10", features = ["qt_full"] }
+eisscholle-core = { path = "../core" }
+zbus = "5"
+
+[build-dependencies]
+cc = "1"
+cxx-qt-build = { version = "0.10", features = ["link_qt_object_files"] }
+
+[lints.rust]
+missing_docs = "warn"
+# cxx-qt erzeugt intern FFI-Brückencode; in eigenem Code wird kein `unsafe` verwendet.
+unsafe_code = "allow"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

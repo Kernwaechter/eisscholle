@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Einmalige Sicherung; wird vom Timer aufgerufen. Ist die Platte nicht eingesteckt,
+# beendet sie sich ohne Fehler.
+[Unit]
+Description=Eisscholle: Sicherung ausführen
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/eisscholle-daemon --einmal-sichern
+# Leise im Hintergrund, ohne den Rechner auszubremsen.
+Nice=19
+IOSchedulingClass=idle
+NoNewPrivileges=yes

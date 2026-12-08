@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[package]
+name = "eisscholle-core"
+description = "Kernlogik der Eisscholle: Systemprüfung, später Sicherung, Versionen und Problemreport"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Bewusst wenige Abhängigkeiten: Der Kern soll klein, prüfbar und schnell gebaut
+# sein. serde/serde_json lesen die JSON-Ausgabe von restic (die Sicherungs-Engine
+# wird als Programm aufgerufen, nicht nachgebaut).
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Erkennt Muster wie E-Mail-Adressen und IP-Adressen beim Schwärzen im Problemreport.
+regex = "1"
+
+[lints]
+workspace = true

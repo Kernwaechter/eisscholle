@@ -1,0 +1,88 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Automatische Prüfung und Paketbau der Eisscholle.
+#
+# Gebaut wird in einem Debian-Testing-Container, passend zu aktuellen Debian-/Plasma-Systemen.
+# (Debian Testing). So fällt früh auf, wenn eine neue Bibliotheksversion etwas
+# bricht, und das .deb passt zu den Bibliotheken des Zielsystems.
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+# Nur lesen, außer beim Veröffentlichen (siehe Job `veroeffentlichen`).
+permissions:
+  contents: read
+
+jobs:
+  pruefen:
+    name: Prüfen und Paket bauen (Debian Testing)
+    runs-on: ubuntu-latest
+    container: debian:testing
+    steps:
+      - name: Werkzeuge installieren
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates curl git build-essential pkg-config \
+            qt6-base-dev qt6-declarative-dev qt6-svg-dev qt6-wayland-dev \
+            libkf6coreaddons-dev libkf6i18n-dev libkf6iconthemes-dev \
+            restic dbus gnome-keyring udisks2 lintian
+      - uses: actions/checkout@v4
+
+      - name: Rust installieren
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+            | sh -s -- -y --profile minimal -c rustfmt,clippy
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Formatierung
+        run: cargo fmt --all -- --check
+
+      - name: Clippy (Warnungen sind Fehler)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Tests (mit echtem Bus und Schlüsselbund)
+        run: scripts/integrationstest.sh
+
+      - name: Wayland-only prüfen (kein X11-Fenstersystem im Abhängigkeitsbaum)
+        run: |
+          if cargo tree -p eisscholle-gui-iced -e normal | grep -Ei 'x11|xcb|xlib'; then
+            echo "X11-Abhängigkeit gefunden, die Oberfläche soll nur Wayland nutzen."
+            exit 1
+          fi
+
+      - name: Release bauen
+        run: cargo build --release --workspace
+
+      - name: Debian-Paket bauen
+        run: |
+          cargo install cargo-deb --locked
+          cargo deb -p eisscholle-gui-iced --no-build
+
+      - name: Paket prüfen (Fehler brechen ab, Warnungen nicht)
+        run: lintian --fail-on error target/debian/*.deb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eisscholle-deb
+          path: target/debian/*.deb
+          if-no-files-found: error
+
+  veroeffentlichen:
+    name: Release veröffentlichen
+    needs: pruefen
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: eisscholle-deb
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: "*.deb"

@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Zeitplan: stündlich. Verpasste Läufe (Rechner war aus) werden nachgeholt.
+[Unit]
+Description=Eisscholle: stündlich sichern
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

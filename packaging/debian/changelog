@@ -1,0 +1,6 @@
+eisscholle (0.1.0-1) unstable; urgency=low
+
+  * Erste Vorabversion: Sicherung über restic, Datenträgererkennung, Zeitleiste
+    mit früheren Fassungen, Dolphin-Menü, iced-Oberfläche (nur Wayland).
+
+ -- Eisscholle Community <eisscholle@example.invalid>  Mon, 07 Dec 2026 12:00:00 +0100

@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[package]
+name = "eisscholle-daemon"
+description = "Hintergrunddienst der Eisscholle (systemd-Benutzerdienst, ohne Root)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+eisscholle-core = { path = "../core" }
+
+[lints]
+workspace = true
+
+# D-Bus: zbus ist reines Rust (keine C-Bibliothek libdbus nötig). Die blockierende
+# Schnittstelle genügt, der Dienst hat nichts anderes zu tun als zu antworten.
+[dependencies.zbus]
+version = "5"
+features = ["blocking-api"]
+
+# Schlüsselbund (Secret Service, in Plasma KWallet). oo7 ist reines Rust. Wir
+# wählen die async-io-Laufzeit, damit sie zu zbus im Dienst passt (kein tokio).
+[dependencies.oo7]
+version = "0.7"
+default-features = false
+features = ["async-std", "native_crypto"]
+
+# Für das Warten auf PackageKit-Signale (Datenströme).
+[dependencies.futures-util]
+version = "0.3"
+default-features = false
+features = ["std"]
+
+# Lange Arbeiten (Sicherung) auf einen eigenen Thread auslagern, damit der Dienst
+# währenddessen weiter antwortet. Ohnehin schon über zbus im Baum.
+[dependencies.blocking]
+version = "1"

@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# D-Bus-Aktivierung: Fragt eine Oberfläche den Namen an, startet systemd den Dienst.
+[D-BUS Service]
+Name=org.eisscholle.Daemon1
+Exec=/usr/bin/eisscholle-daemon
+SystemdService=eisscholle-daemon.service
