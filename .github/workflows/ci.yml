@@ -2,7 +2,7 @@
 #
 # Automatische Prüfung und Paketbau der Eisscholle.
 #
-# Gebaut wird in einem Debian-Testing-Container, passend zu aktuellen Debian-/Plasma-Systemen.
+# Gebaut wird in einem Debian-Testing-Container, passend zu aktuellen Plasma-6-Systemen wie TUXEDO OS.
 # (Debian Testing). So fällt früh auf, wenn eine neue Bibliotheksversion etwas
 # bricht, und das .deb passt zu den Bibliotheken des Zielsystems.
 name: CI
@@ -28,9 +28,23 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             ca-certificates curl git build-essential pkg-config \
-            qt6-base-dev qt6-declarative-dev qt6-svg-dev qt6-wayland-dev \
-            libkf6coreaddons-dev libkf6i18n-dev libkf6iconthemes-dev \
-            restic dbus gnome-keyring udisks2 lintian
+            bzip2 dbus gnome-keyring udisks2 lintian
+
+      # restic ist aus Debian Testing gefallen (Stand Dezember 2026, „no installation
+      # candidate"). Darum die offizielle Release-Datei von GitHub, mit Prüfsumme.
+      - name: restic installieren
+        env:
+          RESTIC_VERSION: "0.20.0"
+        run: |
+          cd /tmp
+          basis="https://github.com/restic/restic/releases/download/v${RESTIC_VERSION}"
+          curl -fsSLO "${basis}/restic_${RESTIC_VERSION}_linux_amd64.bz2"
+          curl -fsSLO "${basis}/SHA256SUMS"
+          sha256sum --ignore-missing -c SHA256SUMS
+          bunzip2 "restic_${RESTIC_VERSION}_linux_amd64.bz2"
+          install -m 755 "restic_${RESTIC_VERSION}_linux_amd64" /usr/local/bin/restic
+          restic version
+
       - uses: actions/checkout@v4
 
       - name: Rust installieren

@@ -26,7 +26,6 @@ mod wiederherstellen;
 mod zeitleiste;
 
 use eisscholle_core::autostart;
-use eisscholle_core::einstellungen::{self, Oberflaeche};
 use eisscholle_core::pruefung::{Pruefergebnis, Pruefstatus, pruefe_alle, suchpfade_aus_umgebung};
 use iced::widget::{Column, Space, button, checkbox, column, container, row, scrollable, text};
 use iced::{Alignment, Element, Fill, Length, Size, Task, Theme, clipboard, window};
@@ -121,8 +120,6 @@ enum Nachricht {
     Zeitleiste(zeitleiste::Nachricht),
     /// Autostart beim Anmelden ein- oder ausschalten.
     AutostartUmschalten(bool),
-    /// Bevorzugte Oberfläche wählen (`auto`, `kde`, `iced`).
-    OberflaecheWaehlen(Oberflaeche),
 }
 
 /// Gesamter Zustand der Anwendung.
@@ -149,9 +146,7 @@ struct Eisscholle {
     zeitleiste: zeitleiste::Zustand,
     /// Ist der XDG-Autostart aktiv?
     autostart: bool,
-    /// Bevorzugte Oberfläche beim Start über `eisscholle-start`.
-    oberflaeche: Oberflaeche,
-    /// Fehlermeldung beim Speichern von Autostart/Oberfläche.
+    /// Fehlermeldung beim Ändern des Autostarts.
     start_einstellung_fehler: Option<String>,
 }
 
@@ -168,10 +163,6 @@ impl Eisscholle {
     /// Kommt eine Datei (aus Dolphin), öffnet die Oberfläche gleich die Zeitleiste
     /// und fragt deren Fassungen ab.
     fn neu_mit_datei(datei: Option<std::path::PathBuf>) -> (Self, Task<Nachricht>) {
-        let oberflaeche = einstellungen::standard_pfad()
-            .and_then(|p| einstellungen::laden(&p).ok())
-            .map(|e| e.oberflaeche)
-            .unwrap_or_default();
         let mut zustand = Self {
             seite: Seite::Uebersicht,
             pruefung: pruefe_alle(&suchpfade_aus_umgebung()),
@@ -184,7 +175,6 @@ impl Eisscholle {
             uebersicht: uebersicht::Zustand::default(),
             zeitleiste: zeitleiste::Zustand::leer(),
             autostart: autostart::ist_aktiv(),
-            oberflaeche,
             start_einstellung_fehler: None,
         };
         let mut aufgaben = vec![
@@ -266,24 +256,6 @@ impl Eisscholle {
                 }
                 Task::none()
             }
-            Nachricht::OberflaecheWaehlen(wahl) => {
-                if let Some(pfad) = einstellungen::standard_pfad() {
-                    let mut e = einstellungen::laden(&pfad).unwrap_or_default();
-                    e.oberflaeche = wahl;
-                    match einstellungen::speichern(&pfad, &e) {
-                        Ok(()) => {
-                            self.oberflaeche = wahl;
-                            self.start_einstellung_fehler = None;
-                        }
-                        Err(err) => {
-                            self.start_einstellung_fehler = Some(format!(
-                                "Einstellung konnte nicht gespeichert werden: {err}"
-                            ));
-                        }
-                    }
-                }
-                Task::none()
-            }
             Nachricht::Einrichten(n) => self.einrichtung.update(n).map(Nachricht::Einrichten),
             Nachricht::PruefungErhalten(Ok(ergebnisse)) => {
                 self.pruefung = ergebnisse;
@@ -319,9 +291,9 @@ impl Eisscholle {
                 .width(Fill)
                 .align_x(Alignment::Center),
         ))
-            .width(Fill)
-            .height(Fill)
-            .style(stil::fenster);
+        .width(Fill)
+        .height(Fill)
+        .style(stil::fenster);
 
         row![self.seitenleiste(), rechts].into()
     }
@@ -377,50 +349,26 @@ impl Eisscholle {
             .into()
     }
 
-    /// Einstellungen: Systemprüfung, Einrichtung sowie Start & Oberfläche.
+    /// Einstellungen: Systemprüfung, Einrichtung und Start.
     fn seite_einstellungen(&self) -> Element<'_, Nachricht> {
         column![
             seitenkopf(Seite::Einstellungen),
             self.karte_systempruefung(),
             self.einrichtung.view().map(Nachricht::Einrichten),
-            self.karte_start_und_oberflaeche(),
+            self.karte_start(),
         ]
         .spacing(24)
         .into()
     }
 
-    /// Karte „Start & Oberfläche": XDG-Autostart und Wahl zwischen KDE und iced.
-    fn karte_start_und_oberflaeche(&self) -> Element<'_, Nachricht> {
-        let mut auswahl = Column::new().spacing(6);
-        for variante in Oberflaeche::ALLE {
-            let aktiv = self.oberflaeche == variante;
-            let zeile = container(text(variante.anzeigename()).size(15).color(if aktiv {
-                farben::AKZENT
-            } else {
-                farben::TEXT
-            }))
-            .height(Fill)
-            .align_y(Alignment::Center);
-            auswahl = auswahl.push(
-                button(zeile)
-                    .on_press(Nachricht::OberflaecheWaehlen(variante))
-                    .width(Fill)
-                    .height(44)
-                    .padding([0, 12])
-                    .style(stil::nav_knopf(aktiv)),
-            );
-        }
-
+    /// Karte „Start": XDG-Autostart beim Anmelden.
+    fn karte_start(&self) -> Element<'_, Nachricht> {
         let mut karte = column![
-            text("Start & Oberfläche").size(18).color(farben::TEXT),
+            text("Start").size(18).color(farben::TEXT),
             checkbox(self.autostart)
                 .label("Beim Anmelden automatisch starten")
                 .on_toggle(Nachricht::AutostartUmschalten)
                 .style(stil::kaestchen),
-            text("Bevorzugte Oberfläche (ab dem nächsten Start über Menü oder Dolphin):")
-                .size(14)
-                .color(farben::GEDAEMPFT),
-            auswahl,
         ]
         .spacing(12);
 
@@ -537,7 +485,10 @@ impl Eisscholle {
 /// Überschrift einer Seite.
 fn seitenkopf<'a>(seite: Seite) -> Element<'a, Nachricht> {
     column![
-        text(seite.titel()).size(28).font(stil::FETT).color(farben::TEXT),
+        text(seite.titel())
+            .size(28)
+            .font(stil::FETT)
+            .color(farben::TEXT),
         text(seite.kurzbeschreibung())
             .size(15)
             .color(farben::GEDAEMPFT),

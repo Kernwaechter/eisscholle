@@ -6,7 +6,7 @@
 //! Problemreport.
 //!
 //! **Warum eine eigene Bibliothek?** Die Kommandozeile, der Hintergrunddienst und
-//! beide Oberflächen (iced und KDE/Qt) sollen exakt dasselbe tun. Wer die Logik in
+//! die Oberfläche sollen exakt dasselbe tun. Wer die Logik in
 //! die GUI packt, baut sie zweimal. Deshalb gilt: Die Frontends zeigen nur an und
 //! lösen aus, gerechnet wird hier.
 //!

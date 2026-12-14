@@ -207,7 +207,10 @@ impl Zustand {
     /// Zeichnet die Seite.
     pub fn view(&self) -> Element<'_, Nachricht> {
         let kopf = column![
-            text("Wiederherstellen").size(28).font(stil::FETT).color(farben::TEXT),
+            text("Wiederherstellen")
+                .size(28)
+                .font(stil::FETT)
+                .color(farben::TEXT),
             text("Hole dein Zuhause auf einen neuen Rechner oder nach einem Verlust zurück.")
                 .size(15)
                 .color(farben::GEDAEMPFT),

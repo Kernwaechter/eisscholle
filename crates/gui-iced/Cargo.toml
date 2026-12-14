@@ -41,7 +41,7 @@ version = "5"
 
 # ----------------------------------------------------------------------------
 # Debian-Paket `eisscholle` (gebaut mit `cargo deb -p eisscholle-gui-iced`).
-# Es enthält alle Programme des Projekts: Kommandozeile, Dienst und iced-Oberfläche.
+# Es enthält alle Programme des Projekts: Kommandozeile, Dienst, Tray und Oberfläche.
 # Vorher muss `cargo build --release --workspace` gelaufen sein.
 # ----------------------------------------------------------------------------
 [package.metadata.deb]
@@ -61,20 +61,19 @@ priority = "optional"
 depends = "$auto, libwayland-client0, libxkbcommon0, libvulkan1 | libgl1"
 # restic, udisks2 und ein Schlüsselbund sind bewusst nur empfohlen: Das Paket lässt sich
 # auch ohne sie installieren, und die Oberfläche installiert Fehlendes auf Wunsch nach.
-recommends = "restic, udisks2, kwallet6 | gnome-keyring, packagekit, mesa-vulkan-drivers | libgl1-mesa-dri, qml6-module-org-kde-kirigami, qml6-module-org-kde-kirigamiaddons-formcard, qml6-module-org-kde-desktop"
+recommends = "restic, udisks2, kwallet6 | gnome-keyring, packagekit, mesa-vulkan-drivers | libgl1-mesa-dri"
 maintainer-scripts = "../../packaging/debian"
 assets = [
     ["target/release/eisscholle", "usr/bin/", "755"],
     ["target/release/eisscholle-daemon", "usr/bin/", "755"],
-    ["target/release/eisscholle-start", "usr/bin/", "755"],
     ["target/release/eisscholle-tray", "usr/bin/", "755"],
     ["target/release/eisscholle-iced", "usr/bin/", "755"],
-    ["target/release/eisscholle-kde", "usr/bin/", "755"],
     ["../../packaging/systemd/eisscholle-daemon.service", "usr/lib/systemd/user/", "644"],
     ["../../packaging/systemd/eisscholle-sichern.service", "usr/lib/systemd/user/", "644"],
     ["../../packaging/systemd/eisscholle-sichern.timer", "usr/lib/systemd/user/", "644"],
     ["../../packaging/dbus/org.eisscholle.Daemon1.service", "usr/share/dbus-1/services/", "644"],
     ["../../packaging/desktop/eisscholle.desktop", "usr/share/applications/", "644"],
+    ["../../packaging/autostart/eisscholle.desktop", "etc/xdg/autostart/", "644"],
     ["../../packaging/dolphin/eisscholle-versionen.desktop", "usr/share/kio/servicemenus/", "644"],
     ["../../packaging/appdata/org.eisscholle.Eisscholle.metainfo.xml", "usr/share/metainfo/", "644"],
     ["../../packaging/icons/eisscholle.svg", "usr/share/icons/hicolor/scalable/apps/", "644"],

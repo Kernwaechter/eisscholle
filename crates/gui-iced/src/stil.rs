@@ -201,7 +201,11 @@ pub fn kaestchen(_theme: &Theme, status: checkbox::Status) -> checkbox::Style {
         farben::GEDAEMPFT
     };
     checkbox::Style {
-        background: Background::Color(if gesetzt { farben::AKZENT } else { farben::KARTE }),
+        background: Background::Color(if gesetzt {
+            farben::AKZENT
+        } else {
+            farben::KARTE
+        }),
         icon_color: Color::WHITE,
         border: Border {
             color: rand,

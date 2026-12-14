@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! System-Tray-Symbol (`eisscholle-tray`) über StatusNotifierItem (SNI).
 //!
-//! Läuft im Hintergrund (z. B. über den XDG-Autostart) und zeigt auf KDE Plasma,
-//! Linux Mint (Cinnamon), COSMIC und GNOME (mit AppIndicators) den aktuellen
-//! Sicherungsstatus sowie schnellen Zugriff auf „Öffnen“ und „Jetzt sichern“.
+//! Läuft im Hintergrund (z. B. über den XDG-Autostart) und zeigt im
+//! Systemabschnitt der Plasma-Kontrollleiste den aktuellen Sicherungsstatus
+//! sowie schnellen Zugriff auf „Öffnen“ und „Jetzt sichern“.
 
 use std::env;
 use std::path::{Path, PathBuf};
@@ -218,10 +218,7 @@ fn ist_ausfuehrbar(pfad: &Path) -> bool {
 }
 
 fn oberflaeche_oeffnen() {
-    let cmd = finde_programm("eisscholle-start")
-        .or_else(|| finde_programm("eisscholle-kde"))
-        .or_else(|| finde_programm("eisscholle-iced"));
-    if let Some(pfad) = cmd {
+    if let Some(pfad) = finde_programm("eisscholle-iced") {
         let _ = Command::new(pfad).spawn();
     }
 }

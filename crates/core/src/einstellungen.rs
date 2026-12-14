@@ -16,73 +16,6 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-/// Bevorzugte grafische Oberfläche beim Start über `eisscholle-start`.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Oberflaeche {
-    /// Automatisch: unter KDE Plasma `eisscholle-kde` (falls vorhanden), sonst `eisscholle-iced`.
-    #[default]
-    Auto,
-    /// Immer KDE Plasma (Kirigami), sofern installiert.
-    Kde,
-    /// Immer iced.
-    Iced,
-}
-
-impl Oberflaeche {
-    /// Alle Varianten in Anzeigereihenfolge.
-    pub const ALLE: [Self; 3] = [Self::Auto, Self::Kde, Self::Iced];
-
-    /// Technischer Bezeichner (`"auto"`, `"kde"`, `"iced"`).
-    pub fn kennung(self) -> &'static str {
-        match self {
-            Self::Auto => "auto",
-            Self::Kde => "kde",
-            Self::Iced => "iced",
-        }
-    }
-
-    /// Parst einen Bezeichner; unbekannte Werte fallen auf [`Self::Auto`] zurück.
-    pub fn aus_kennung(s: &str) -> Self {
-        match s.trim().to_ascii_lowercase().as_str() {
-            "kde" => Self::Kde,
-            "iced" => Self::Iced,
-            _ => Self::Auto,
-        }
-    }
-
-    /// Lesbare Bezeichnung für die Einstellungen.
-    pub fn anzeigename(self) -> &'static str {
-        match self {
-            Self::Auto => "Automatisch (Plasma → KDE, sonst iced)",
-            Self::Kde => "KDE Plasma (Kirigami)",
-            Self::Iced => "iced",
-        }
-    }
-
-    /// Wählt das auszuführende Programm anhand von Desktop-Umgebung und Verfügbarkeit von `eisscholle-kde`.
-    pub fn programm(self, xdg_current_desktop: &str, hat_kde: bool) -> &'static str {
-        match self {
-            Self::Iced => "eisscholle-iced",
-            Self::Kde => {
-                if hat_kde {
-                    "eisscholle-kde"
-                } else {
-                    "eisscholle-iced"
-                }
-            }
-            Self::Auto => {
-                let d = xdg_current_desktop.to_ascii_lowercase();
-                if hat_kde && (d.contains("kde") || d.contains("plasma")) {
-                    "eisscholle-kde"
-                } else {
-                    "eisscholle-iced"
-                }
-            }
-        }
-    }
-}
-
 /// Alles, was dauerhaft gemerkt wird.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -92,8 +25,6 @@ pub struct Einstellungen {
     /// Datenträger, bei denen der Nutzer die Frage „Als Sicherung verwenden?"
     /// nicht mehr sehen will.
     pub nicht_fragen: Vec<String>,
-    /// Bevorzugte grafische Oberfläche (`auto`, `kde` oder `iced`).
-    pub oberflaeche: Oberflaeche,
 }
 
 impl Einstellungen {
@@ -165,7 +96,6 @@ mod tests {
         let e = Einstellungen {
             ziel_uuid: Some("A-1".into()),
             nicht_fragen: vec!["B-2".into()],
-            oberflaeche: Oberflaeche::Kde,
         };
         speichern(&pfad, &e).unwrap();
         assert_eq!(laden(&pfad).unwrap(), e);
@@ -198,10 +128,20 @@ mod tests {
         let e = Einstellungen {
             ziel_uuid: Some("ZIEL".into()),
             nicht_fragen: vec!["NEIN".into()],
-            ..Einstellungen::default()
         };
         assert!(!e.soll_fragen("ZIEL"));
         assert!(!e.soll_fragen("NEIN"));
         assert!(e.soll_fragen("NEU"));
+    }
+
+    /// Dateien älterer Versionen mit dem entfallenen Feld `oberflaeche`
+    /// (frühere Wahl der Oberfläche) werden weiter gelesen.
+    #[test]
+    fn altes_feld_oberflaeche_wird_ignoriert() {
+        let pfad = temp("alt").join("e.json");
+        fs::create_dir_all(pfad.parent().unwrap()).unwrap();
+        fs::write(&pfad, r#"{"ziel_uuid":"Z","oberflaeche":"kde"}"#).unwrap();
+        let e = laden(&pfad).unwrap();
+        assert_eq!(e.ziel_uuid.as_deref(), Some("Z"));
     }
 }

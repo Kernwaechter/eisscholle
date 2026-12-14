@@ -78,7 +78,10 @@ impl Zustand {
     /// Zeichnet die Seite.
     pub fn view(&self) -> Element<'_, Nachricht> {
         let kopf = column![
-            text("Übersicht").size(28).font(stil::FETT).color(farben::TEXT),
+            text("Übersicht")
+                .size(28)
+                .font(stil::FETT)
+                .color(farben::TEXT),
             text("Hier siehst du auf einen Blick, ob alles gesichert ist.")
                 .size(15)
                 .color(farben::GEDAEMPFT),

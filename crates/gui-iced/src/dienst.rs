@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Verbindung zum Hintergrunddienst (`eisscholle-daemon`) über D-Bus.
 //!
-//! **Warum?** Die Oberfläche soll nichts selbst entscheiden, was auch die
-//! KDE-Variante wissen muss. Beide fragen deshalb denselben Dienst. Ist der
+//! **Warum?** Die Oberfläche soll nichts selbst entscheiden, was auch Tray-Symbol
+//! und Kommandozeile wissen müssen. Alle fragen deshalb denselben Dienst. Ist der
 //! Dienst (noch) nicht erreichbar, fällt die Oberfläche auf die lokale Prüfung
 //! zurück und sagt das offen (siehe `main.rs`).
 
