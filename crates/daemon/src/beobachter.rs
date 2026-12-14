@@ -122,8 +122,9 @@ fn frage_stellen(platte: Datentraeger) {
         }
         match args.action_key().as_str() {
             "einrichten" => {
-                // Die Oberfläche zeigt den Wiederherstellungsschlüssel.
-                let _ = Command::new("eisscholle-iced").spawn();
+                // Die Oberfläche zeigt den Wiederherstellungsschlüssel. Der Starter
+                // wählt die passende (KDE unter Plasma, sonst die COSMIC-App).
+                let _ = Command::new("eisscholle-start").spawn();
             }
             "nie" => nicht_mehr_fragen(&platte.uuid),
             _ => {}

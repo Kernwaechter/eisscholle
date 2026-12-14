@@ -9,11 +9,12 @@
 use std::path::PathBuf;
 use std::process::Command;
 
+use cosmic::iced::Length;
+use cosmic::widget::{self, button, settings, text};
+use cosmic::{Element, Task};
 use eisscholle_core::problemreport::{Bereich, Persoenliches, bericht_bauen, sammeln};
-use iced::widget::{checkbox, column, container, scrollable, text, text_input};
-use iced::{Element, Fill, Task};
 
-use crate::{farben, stil};
+use crate::stil;
 
 /// Wo die Seite steht.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -157,10 +158,10 @@ impl Zustand {
                 Task::none()
             }
             Nachricht::OrdnerOeffnen => {
-                if let Phase::Gespeichert(p) = &self.phase {
-                    if let Some(ordner) = p.parent() {
-                        let _ = Command::new("xdg-open").arg(ordner).spawn();
-                    }
+                if let Phase::Gespeichert(p) = &self.phase
+                    && let Some(ordner) = p.parent()
+                {
+                    let _ = Command::new("xdg-open").arg(ordner).spawn();
                 }
                 Task::none()
             }
@@ -169,130 +170,87 @@ impl Zustand {
 
     /// Zeichnet die Seite.
     pub fn view(&self) -> Element<'_, Nachricht> {
-        let kopf = column![
-            text("Problemreport").size(28).font(stil::FETT).color(farben::TEXT),
-            text("Ein Bericht, der nur auf diesem Rechner bleibt. Du siehst ihn, bevor du ihn speicherst, und gibst ihn selbst weiter, wenn du willst.")
-                .size(15)
-                .color(farben::GEDAEMPFT),
-        ]
-        .spacing(4);
+        let kopf = stil::seitenkopf(
+            "Problemreport",
+            "Ein Bericht, der nur auf diesem Rechner bleibt. Du siehst ihn, bevor du ihn \
+             speicherst, und gibst ihn selbst weiter, wenn du willst.",
+        );
 
         let inhalt: Element<'_, Nachricht> = match &self.phase {
             Phase::Auswahl => {
-                let mut spalte = column![
-                    text("Was ist passiert?").size(16).color(farben::TEXT),
-                    text_input("Ein, zwei Sätze genügen", &self.beschreibung)
-                        .on_input(Nachricht::Beschrieben)
-                        .style(stil::eingabe)
-                        .padding(12)
-                        .size(16),
-                    text("Was darf in den Bericht?")
-                        .size(16)
-                        .color(farben::TEXT),
-                ]
-                .spacing(12);
+                let beschreibung = settings::section().title("Was ist passiert?").add(
+                    widget::text_input("Ein, zwei Sätze genügen", self.beschreibung.as_str())
+                        .on_input(Nachricht::Beschrieben),
+                );
+                let mut bereiche = settings::section().title("Was darf in den Bericht?");
                 for (i, bereich) in Bereich::ALLE.iter().enumerate() {
-                    spalte = spalte.push(
-                        column![
-                            checkbox(self.gewaehlt[i])
-                                .label(bereich.titel())
-                                .on_toggle(move |w| Nachricht::Umschalten(i, w))
-                                .style(stil::kaestchen),
-                            text(bereich.beschreibung())
-                                .size(13)
-                                .color(farben::GEDAEMPFT),
-                        ]
-                        .spacing(2),
+                    bereiche = bereiche.add(
+                        settings::item::builder(bereich.titel())
+                            .description(bereich.beschreibung())
+                            .toggler(self.gewaehlt[i], move |w| Nachricht::Umschalten(i, w)),
                     );
                 }
-                spalte = spalte
-                    .push(
-                        text("Persönliches (Name, Rechnername, E-Mail, IP-Adressen, Schlüssel) wird automatisch geschwärzt.")
-                            .size(14)
-                            .color(farben::GEDAEMPFT),
-                    )
-                    .push(knopf_gefuellt("Bericht ansehen", Some(Nachricht::Erstellen)));
-                spalte.into()
+                stil::spalte()
+                    .push(beschreibung)
+                    .push(bereiche)
+                    .push(stil::gedaempft(
+                        "Persönliches (Name, Rechnername, E-Mail, IP-Adressen, Schlüssel) wird \
+                         automatisch geschwärzt.",
+                    ))
+                    .push(button::suggested("Bericht ansehen").on_press(Nachricht::Erstellen))
+                    .spacing(cosmic::theme::spacing().space_m)
+                    .into()
             }
-            Phase::Baut => text("Stelle den Bericht zusammen …")
-                .size(15)
-                .color(farben::GEDAEMPFT)
-                .into(),
-            Phase::Vorschau(bericht) => column![
-                text("So sieht der Bericht aus. Lies ihn durch, bevor du speicherst.")
-                    .size(15)
-                    .color(farben::TEXT),
-                container(scrollable(
-                    container(
-                        text(bericht.clone())
-                            .size(13)
-                            .font(iced::Font::MONOSPACE)
-                            .color(farben::TEXT)
+            Phase::Baut => stil::karte("Bericht", stil::gedaempft("Stelle den Bericht zusammen …")),
+            Phase::Vorschau(bericht) => stil::karte(
+                "Vorschau",
+                stil::spalte()
+                    .push(text::body(
+                        "So sieht der Bericht aus. Lies ihn durch, bevor du speicherst.",
+                    ))
+                    .push(
+                        widget::container(widget::scrollable(stil::codekasten(bericht.as_str())))
+                            .height(Length::Fixed(360.0)),
                     )
-                    .padding(12)
-                    .width(Fill),
-                ))
-                .height(360)
-                .style(stil::codekasten),
-                iced::widget::row![
-                    knopf_gefuellt("Bericht speichern", Some(Nachricht::Speichern)),
-                    knopf_umriss("Zurück zur Auswahl", Nachricht::Zurueck),
-                ]
-                .spacing(12),
-            ]
-            .spacing(14)
-            .into(),
-            Phase::Gespeichert(p) => column![
-                text("Gespeichert. Es wurde nichts gesendet.")
-                    .size(16)
-                    .color(farben::OK_TEXT),
-                text(p.display().to_string()).size(14).color(farben::TEXT),
-                iced::widget::row![
-                    knopf_gefuellt("Ordner öffnen", Some(Nachricht::OrdnerOeffnen)),
-                    knopf_umriss("Neuer Bericht", Nachricht::Zurueck),
-                ]
-                .spacing(12),
-            ]
-            .spacing(12)
-            .into(),
-            Phase::Fehler(g) => column![
-                text(g.clone()).size(15).color(farben::HINWEIS_TEXT),
-                knopf_umriss("Zurück", Nachricht::Zurueck),
-            ]
-            .spacing(12)
-            .into(),
+                    .push(
+                        stil::knopfzeile()
+                            .push(
+                                button::suggested("Bericht speichern")
+                                    .on_press(Nachricht::Speichern),
+                            )
+                            .push(
+                                button::standard("Zurück zur Auswahl").on_press(Nachricht::Zurueck),
+                            ),
+                    ),
+            ),
+            Phase::Gespeichert(p) => stil::karte(
+                "Gespeichert",
+                stil::spalte()
+                    .push(stil::erfolg("Gespeichert. Es wurde nichts gesendet."))
+                    .push(text::body(p.display().to_string()))
+                    .push(
+                        stil::knopfzeile()
+                            .push(
+                                button::suggested("Ordner öffnen")
+                                    .on_press(Nachricht::OrdnerOeffnen),
+                            )
+                            .push(button::standard("Neuer Bericht").on_press(Nachricht::Zurueck)),
+                    ),
+            ),
+            Phase::Fehler(g) => stil::karte(
+                "Bericht",
+                stil::spalte()
+                    .push(stil::warnung(g.as_str()))
+                    .push(button::standard("Zurück").on_press(Nachricht::Zurueck)),
+            ),
         };
 
-        column![
-            kopf,
-            container(inhalt).padding(24).width(Fill).style(stil::karte)
-        ]
-        .spacing(24)
-        .into()
+        stil::spalte()
+            .push(kopf)
+            .push(inhalt)
+            .spacing(cosmic::theme::spacing().space_l)
+            .into()
     }
-}
-
-/// Gefüllter Knopf; ohne Nachricht ausgegraut.
-fn knopf_gefuellt<'a>(
-    beschriftung: &'a str,
-    nachricht: Option<Nachricht>,
-) -> Element<'a, Nachricht> {
-    iced::widget::button(stil::knopf_text(beschriftung))
-        .on_press_maybe(nachricht)
-        .height(44)
-        .padding([0, 24])
-        .style(stil::knopf_gefuellt)
-        .into()
-}
-
-/// Umriss-Knopf.
-fn knopf_umriss(beschriftung: &str, nachricht: Nachricht) -> Element<'_, Nachricht> {
-    iced::widget::button(stil::knopf_text(beschriftung))
-        .on_press(nachricht)
-        .height(44)
-        .padding([0, 22])
-        .style(stil::knopf_umriss)
-        .into()
 }
 
 #[cfg(test)]

@@ -3,14 +3,15 @@
 //!
 //! **Warum eingebettet?** Das Programm soll als einzelne Datei laufen, ohne dass
 //! beim Start irgendwo Bilddateien liegen müssen. Die Striche sind schwarz
-//! gezeichnet und werden beim Anzeigen in der gewünschten Farbe eingefärbt
-//! (siehe [`symbol`]); so reicht ein Satz Symbole für aktive, inaktive und
-//! farbige Zustände.
+//! gezeichnet und gelten für COSMIC als *symbolische* Symbole: COSMIC färbt sie
+//! beim Zeichnen in der Textfarbe des Themas ein (hell oder dunkel), in der
+//! Seitenleiste auch in der Akzentfarbe. Für Status-Symbole (Haken, Warnung)
+//! gibt [`symbol_farbig`] eine Farbe aus dem Thema vor.
 //!
 //! Die Formen sind dieselben wie im UI-Design (24×24-Raster, Linienstärke 1,9).
 
-use iced::Color;
-use iced::widget::{Svg, svg};
+use cosmic::widget::icon;
+use cosmic::{Theme, theme};
 
 /// Öffnet den SVG-Rahmen mit den gemeinsamen Strichwerten.
 macro_rules! strichsymbol {
@@ -52,21 +53,41 @@ pub const WARNUNG: &str = strichsymbol!(
 /// Das Logo: eine Eisscholle. Hat eigene Farben und wird nicht eingefärbt.
 pub const LOGO: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34"><path d="M4 22l6-12 9-4 11 7-2 11-12 4z" fill="#1B6A9A"/><path d="M10 10l9-4 4 12-13 4z" fill="#FFFFFF" opacity=".35"/></svg>"##;
 
-/// Baut ein quadratisches, eingefärbtes Symbol aus den Konstanten oben.
-///
-/// * `daten`: eine der SVG-Konstanten dieses Moduls (außer [`LOGO`]).
-/// * `groesse`: Kantenlänge in Pixeln.
-/// * `farbe`: Farbe, in die der Strich getaucht wird.
-pub fn symbol<'a>(daten: &'static str, groesse: f32, farbe: Color) -> Svg<'a> {
-    svg(svg::Handle::from_memory(daten.as_bytes()))
-        .width(groesse)
-        .height(groesse)
-        .style(move |_theme, _status| svg::Style { color: Some(farbe) })
+/// Ein symbolisches Symbol (COSMIC färbt es passend zum Thema ein).
+pub fn handle(daten: &'static str) -> icon::Handle {
+    let mut h = icon::from_svg_bytes(daten.as_bytes());
+    h.symbolic = true;
+    h
 }
 
-/// Baut das Logo in der gewünschten Größe, ohne Einfärbung.
-pub fn logo<'a>(groesse: f32) -> Svg<'a> {
-    svg(svg::Handle::from_memory(LOGO.as_bytes()))
-        .width(groesse)
-        .height(groesse)
+/// Ein Symbol in der Textfarbe des Themas.
+pub fn symbol(daten: &'static str, groesse: u16) -> icon::Icon {
+    icon::icon(handle(daten)).size(groesse)
+}
+
+/// Farbe eines Status-Symbols, immer aus dem aktuellen COSMIC-Thema.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Statusfarbe {
+    /// Grün: in Ordnung.
+    Erfolg,
+    /// Gelb/Orange: braucht Aufmerksamkeit.
+    Warnung,
+}
+
+/// Ein Status-Symbol in Erfolgs- oder Warnfarbe des Themas.
+pub fn symbol_farbig(daten: &'static str, groesse: u16, farbe: Statusfarbe) -> icon::Icon {
+    symbol(daten, groesse).class(theme::Svg::custom(move |t: &Theme| {
+        let c = t.cosmic();
+        cosmic::iced::widget::svg::Style {
+            color: Some(match farbe {
+                Statusfarbe::Erfolg => c.success_color().into(),
+                Statusfarbe::Warnung => c.warning_color().into(),
+            }),
+        }
+    }))
+}
+
+/// Das Logo in der gewünschten Größe, ohne Einfärbung.
+pub fn logo(groesse: u16) -> icon::Icon {
+    icon::icon(icon::from_svg_bytes(LOGO.as_bytes())).size(groesse)
 }

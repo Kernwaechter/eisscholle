@@ -300,7 +300,7 @@ FormCard.FormCardPage {
         FormCard.FormDelegateSeparator {}
 
         FormCard.FormRadioDelegate {
-            text: "Automatisch (KDE Plasma → KDE, sonst iced)"
+            text: "Automatisch (KDE Plasma → KDE, sonst COSMIC)"
             description: "Empfohlen: Wählt passend zur aktuellen Desktop-Sitzung."
             checked: controller.preferred_ui === "auto"
             onClicked: controller.update_preferred_ui("auto")
@@ -318,10 +318,10 @@ FormCard.FormCardPage {
         FormCard.FormDelegateSeparator {}
 
         FormCard.FormRadioDelegate {
-            text: "iced"
-            description: "Startet immer die leichtgewichtige Rust-Oberfläche."
-            checked: controller.preferred_ui === "iced"
-            onClicked: controller.update_preferred_ui("iced")
+            text: "COSMIC (libcosmic)"
+            description: "Startet immer die COSMIC-App, passend zum COSMIC-Desktop."
+            checked: controller.preferred_ui === "cosmic"
+            onClicked: controller.update_preferred_ui("cosmic")
         }
     }
 

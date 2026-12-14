@@ -30,6 +30,7 @@ jobs:
             ca-certificates curl git build-essential pkg-config \
             qt6-base-dev qt6-declarative-dev qt6-svg-dev qt6-wayland-dev \
             libkf6coreaddons-dev libkf6i18n-dev libkf6iconthemes-dev \
+            libxkbcommon-dev libwayland-dev libexpat1-dev libfontconfig-dev \
             restic dbus gnome-keyring udisks2 lintian
       - uses: actions/checkout@v4
 
@@ -48,10 +49,13 @@ jobs:
       - name: Tests (mit echtem Bus und Schlüsselbund)
         run: scripts/integrationstest.sh
 
-      - name: Wayland-only prüfen (kein X11-Fenstersystem im Abhängigkeitsbaum)
+      # libcosmic bringt über winit und die Zwischenablage immer etwas X11-Code als
+      # Rückfall mit (nur Rust, nichts davon wird unter Wayland geladen). Entscheidend
+      # ist, dass das X11-Fensterbackend von libcosmic aus bleibt.
+      - name: Wayland-only prüfen (libcosmic ohne X11-Backend)
         run: |
-          if cargo tree -p eisscholle-gui-iced -e normal | grep -Ei 'x11|xcb|xlib'; then
-            echo "X11-Abhängigkeit gefunden, die Oberfläche soll nur Wayland nutzen."
+          if cargo tree -p eisscholle-gui-cosmic -e features -i libcosmic | grep -F 'libcosmic feature "x11"'; then
+            echo "libcosmic mit X11-Backend gebaut, die Oberfläche soll nur Wayland nutzen."
             exit 1
           fi
 
@@ -61,7 +65,7 @@ jobs:
       - name: Debian-Paket bauen
         run: |
           cargo install cargo-deb --locked
-          cargo deb -p eisscholle-gui-iced --no-build
+          cargo deb -p eisscholle-gui-cosmic --no-build
 
       - name: Paket prüfen (Fehler brechen ab, Warnungen nicht)
         run: lintian --fail-on error target/debian/*.deb

@@ -1,35 +1,47 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 [package]
-name = "eisscholle-gui-iced"
+name = "eisscholle-gui-cosmic"
 description = "Sicherung mit früheren Versionen (Time-Machine-Art)"
 version.workspace = true
 edition.workspace = true
-rust-version.workspace = true
+# libcosmic verlangt einen neueren Compiler als der Rest des Workspaces.
+rust-version = "1.93"
 license.workspace = true
 publish.workspace = true
 
 [[bin]]
-name = "eisscholle-iced"
+name = "eisscholle-cosmic"
 path = "src/main.rs"
 
 [dependencies]
 eisscholle-core = { path = "../core" }
 
-# iced ohne Standard-Features, damit kein X11-Backend im Programm landet.
-# Die Standard-Features enthalten `x11` und `wayland`; wir wollen nur `wayland`
-# (Vorgabe: läuft unter einer reinen Wayland-Sitzung, ohne X11/XWayland).
+# libcosmic: die Bibliothek des COSMIC-Desktops (System76). Sie bringt ihre eigene,
+# angepasste iced-Fassung mit (`cosmic::iced`), dazu COSMIC-Thema (hell/dunkel,
+# Akzentfarbe, Eckenradien aus den Systemeinstellungen), Kopfleiste, Seitenleiste
+# (`nav_bar`) und die Bausteine der COSMIC-Einstellungen (`settings::section`).
 #
-#   wayland               Fenster über das Wayland-Protokoll
-#   wgpu + tiny-skia      Grafikkarte, mit Software-Zeichnen als Rückfall
-#   thread-pool           Hintergrundaufgaben
-#   linux-theme-detection hell/dunkel aus dem Portal lesen (kommt später ins Spiel)
-#   svg                   Symbole der Seitenleiste als SVG
-#   crisp                 scharfe Linien bei kleinen Größen
-[dependencies.iced]
-version = "0.14"
+# libcosmic erscheint nicht auf crates.io; System76 empfiehlt die Einbindung
+# über Git. Die Revision ist fest, damit ein Build morgen dasselbe ergibt wie
+# heute. Zum Aktualisieren `rev` ändern und `cargo update -p libcosmic` laufen lassen.
+#
+# Ohne Standard-Features, damit kein X11-Backend im Programm landet (Vorgabe:
+# läuft unter einer reinen Wayland-Sitzung, ohne X11/XWayland):
+#
+#   wayland       Fenster über das Wayland-Protokoll (inkl. COSMIC-Protokolle)
+#   winit         Fensterverwaltung
+#   wgpu          Grafikkarte (tiny-skia als Software-Rückfall ist immer dabei)
+#   tokio         Hintergrundaufgaben (auch für zbus)
+#   dbus-config   Thema und Einstellungen live vom cosmic-settings-daemon
+#   multi-window  von `wayland` ohnehin verlangt
+#   about         Seite „Über Eisscholle" im Kontextfenster
+#   a11y          Barrierefreiheit (Bildschirmleser)
+[dependencies.libcosmic]
+git = "https://github.com/pop-os/libcosmic"
+rev = "82eabc844907f90b8bceee50c3fa5210773d1e19"
 default-features = false
-features = ["wayland", "wgpu", "tiny-skia", "thread-pool", "linux-theme-detection", "svg", "crisp"]
+features = ["wayland", "winit", "wgpu", "tokio", "dbus-config", "multi-window", "about", "a11y"]
 
 [lints]
 workspace = true
@@ -40,8 +52,8 @@ workspace = true
 version = "5"
 
 # ----------------------------------------------------------------------------
-# Debian-Paket `eisscholle` (gebaut mit `cargo deb -p eisscholle-gui-iced`).
-# Es enthält alle Programme des Projekts: Kommandozeile, Dienst und iced-Oberfläche.
+# Debian-Paket `eisscholle` (gebaut mit `cargo deb -p eisscholle-gui-cosmic`).
+# Es enthält alle Programme des Projekts: Kommandozeile, Dienst und COSMIC-Oberfläche.
 # Vorher muss `cargo build --release --workspace` gelaufen sein.
 # ----------------------------------------------------------------------------
 [package.metadata.deb]
@@ -68,7 +80,7 @@ assets = [
     ["target/release/eisscholle-daemon", "usr/bin/", "755"],
     ["target/release/eisscholle-start", "usr/bin/", "755"],
     ["target/release/eisscholle-tray", "usr/bin/", "755"],
-    ["target/release/eisscholle-iced", "usr/bin/", "755"],
+    ["target/release/eisscholle-cosmic", "usr/bin/", "755"],
     ["target/release/eisscholle-kde", "usr/bin/", "755"],
     ["../../packaging/systemd/eisscholle-daemon.service", "usr/lib/systemd/user/", "644"],
     ["../../packaging/systemd/eisscholle-sichern.service", "usr/lib/systemd/user/", "644"],

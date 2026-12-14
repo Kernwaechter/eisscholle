@@ -171,7 +171,7 @@ pub fn bereiche_zu_json() -> String {
         .iter()
         .enumerate()
         .map(|(idx, b)| {
-            // Protokoll standardmäßig abgewählt (wie in gui-iced).
+            // Protokoll standardmäßig abgewählt (wie in gui-cosmic).
             let standard = !matches!(b, Bereich::Protokoll);
             format!(
                 "{{\"index\":{},\"titel\":{},\"beschreibung\":{},\"standard\":{}}}",

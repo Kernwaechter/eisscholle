@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Seite „Zeitleiste": frühere Fassungen einer Datei ansehen und zurückholen.
 //!
-//! Aufgerufen wird sie meist aus Dolphin („Frühere Versionen" im Rechtsklickmenü);
+//! Aufgerufen wird sie meist aus dem Dateimanager („Frühere Versionen" im Rechtsklickmenü);
 //! dann kommt die Datei als Startargument `--datei <Pfad>` an. Zurückgeholt wird
 //! **immer als Kopie neben das Original**. Das Original zu ersetzen ist eine
 //! Handlung, die man nicht rückgängig machen kann, und gehört nicht in den
@@ -10,11 +10,11 @@
 use std::path::PathBuf;
 use std::process::Command;
 
+use cosmic::widget::{self, button, settings, text};
+use cosmic::{Element, Task};
 use eisscholle_core::sicherung::Dateiversion;
-use iced::widget::{Column, Space, button, column, container, row, text};
-use iced::{Alignment, Element, Fill, Task};
 
-use crate::{dienst, farben, stil};
+use crate::{dienst, stil};
 
 /// Wo die Seite gerade steht.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -116,10 +116,9 @@ impl Zustand {
                     fassungen,
                     gewaehlt,
                 } = &mut self.phase
+                    && i < fassungen.len()
                 {
-                    if i < fassungen.len() {
-                        *gewaehlt = Some(i);
-                    }
+                    *gewaehlt = Some(i);
                 }
                 Task::none()
             }
@@ -149,11 +148,11 @@ impl Zustand {
                 Task::none()
             }
             Nachricht::OrdnerOeffnen => {
-                if let Phase::Geholt(kopie) = &self.phase {
-                    if let Some(ordner) = kopie.parent() {
-                        // xdg-open öffnet den Ordner im Dateimanager des Nutzers (Dolphin).
-                        let _ = Command::new("xdg-open").arg(ordner).spawn();
-                    }
+                if let Phase::Geholt(kopie) = &self.phase
+                    && let Some(ordner) = kopie.parent()
+                {
+                    // xdg-open öffnet den Ordner im Dateimanager des Nutzers (unter COSMIC: Dateien).
+                    let _ = Command::new("xdg-open").arg(ordner).spawn();
                 }
                 Task::none()
             }
@@ -172,102 +171,69 @@ impl Zustand {
             |n| format!("Frühere Versionen von „{n}“"),
         );
         let pfad = self.datei.as_ref().map_or_else(
-            || "Wähle in Dolphin per Rechtsklick eine Datei und „Frühere Versionen“.".to_string(),
+            || {
+                "Wähle im Dateimanager per Rechtsklick eine Datei und „Frühere Versionen“."
+                    .to_string()
+            },
             |d| d.display().to_string(),
         );
 
-        let kopf = column![
-            text(titel).size(28).font(stil::FETT).color(farben::TEXT),
-            text(pfad).size(14).color(farben::GEDAEMPFT),
-        ]
-        .spacing(4);
+        let kopf = stil::seitenkopf(titel, pfad);
 
         let inhalt: Element<'_, Nachricht> = match &self.phase {
-            Phase::Leer => hinweis("Noch keine Datei gewählt."),
-            Phase::Laedt => hinweis("Suche frühere Fassungen …"),
+            Phase::Leer => stil::karte("Fassungen", stil::gedaempft("Noch keine Datei gewählt.")),
+            Phase::Laedt => stil::karte("Fassungen", stil::gedaempft("Suche frühere Fassungen …")),
             Phase::Liste {
                 fassungen,
                 gewaehlt,
             } => liste(fassungen, *gewaehlt),
-            Phase::Holt => hinweis("Hole die Fassung zurück …"),
-            Phase::Geholt(kopie) => column![
-                text("Fertig. Die Fassung liegt als Kopie neben dem Original:")
-                    .size(15)
-                    .color(farben::OK_TEXT),
-                text(kopie.display().to_string())
-                    .size(14)
-                    .color(farben::TEXT),
-                button(stil::knopf_text("Ordner öffnen"))
-                    .on_press(Nachricht::OrdnerOeffnen)
-                    .height(44)
-                    .padding([0, 22])
-                    .style(stil::knopf_umriss),
-            ]
-            .spacing(12)
-            .into(),
-            Phase::Fehler(grund) => text(grund.clone())
-                .size(15)
-                .color(farben::HINWEIS_TEXT)
-                .into(),
+            Phase::Holt => stil::karte("Fassungen", stil::gedaempft("Hole die Fassung zurück …")),
+            Phase::Geholt(kopie) => stil::karte(
+                "Zurückgeholt",
+                stil::spalte()
+                    .push(stil::erfolg(
+                        "Fertig. Die Fassung liegt als Kopie neben dem Original:",
+                    ))
+                    .push(text::body(kopie.display().to_string()))
+                    .push(button::standard("Ordner öffnen").on_press(Nachricht::OrdnerOeffnen)),
+            ),
+            Phase::Fehler(grund) => stil::karte("Fassungen", stil::warnung(grund.as_str())),
         };
 
-        column![
-            kopf,
-            container(inhalt).padding(24).width(Fill).style(stil::karte),
-        ]
-        .spacing(24)
-        .into()
+        stil::spalte()
+            .push(kopf)
+            .push(inhalt)
+            .spacing(cosmic::theme::spacing().space_l)
+            .into()
     }
-}
-
-/// Ein einfacher grauer Hinweistext.
-fn hinweis<'a>(satz: &'a str) -> Element<'a, Nachricht> {
-    text(satz).size(15).color(farben::GEDAEMPFT).into()
 }
 
 /// Liste der Fassungen zum Anklicken, darunter „Als Kopie zurückholen".
+///
+/// Die Liste ist eine COSMIC-Listenspalte; die gewählte Zeile wird wie in den
+/// COSMIC-Einstellungen hervorgehoben.
 fn liste(fassungen: &[Dateiversion], gewaehlt: Option<usize>) -> Element<'_, Nachricht> {
-    let mut zeilen = Column::new().spacing(6);
+    let mut abschnitt = settings::section().title("Dateiversion vom");
     for (i, f) in fassungen.iter().enumerate() {
-        let markierung = if i == 0 {
-            "  ·  aktuellste Sicherung"
-        } else {
-            ""
-        };
-        let zeile = row![
-            text(format!("{}{markierung}", zeit_deutsch(&f.mtime)))
-                .size(16)
-                .color(farben::TEXT),
-            Space::new().width(Fill),
-            text(groesse_text(f.groesse))
-                .size(14)
-                .color(farben::GEDAEMPFT),
-        ]
-        .align_y(Alignment::Center);
-        zeilen = zeilen.push(
-            button(container(zeile).height(Fill).align_y(Alignment::Center))
-                .on_press(Nachricht::Waehlen(i))
-                .width(Fill)
-                .height(44)
-                .padding([0, 12])
-                .style(stil::nav_knopf(gewaehlt == Some(i))),
+        let mut eintrag = settings::item::builder(zeit_deutsch(&f.mtime));
+        if i == 0 {
+            eintrag = eintrag.description("aktuellste Sicherung");
+        }
+        abschnitt = abschnitt.add(
+            widget::list::button(eintrag.control(stil::gedaempft(groesse_text(f.groesse))))
+                .selected(gewaehlt == Some(i))
+                .on_press(Nachricht::Waehlen(i)),
         );
     }
-    let holen = button(stil::knopf_text("Als Kopie zurückholen"))
-        .height(44)
-        .padding([0, 24])
-        .style(stil::knopf_gefuellt)
+    let holen = button::suggested("Als Kopie zurückholen")
         .on_press_maybe(gewaehlt.map(|_| Nachricht::Holen));
-    column![
-        text("Dateiversion vom").size(14).color(farben::GEDAEMPFT),
-        zeilen,
-        text("Das Original bleibt unverändert. Die Fassung wird als Kopie daneben abgelegt.")
-            .size(14)
-            .color(farben::GEDAEMPFT),
-        holen,
-    ]
-    .spacing(12)
-    .into()
+    stil::spalte()
+        .push(abschnitt)
+        .push(stil::gedaempft(
+            "Das Original bleibt unverändert. Die Fassung wird als Kopie daneben abgelegt.",
+        ))
+        .push(holen)
+        .into()
 }
 
 /// Wandelt `2026-12-06T10:15:00.1+01:00` in `06.12.2026 10:15`.

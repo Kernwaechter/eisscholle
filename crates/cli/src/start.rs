@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Gemeinsamer Starter (`eisscholle-start`) für KDE Plasma und iced.
+//! Gemeinsamer Starter (`eisscholle-start`) für KDE Plasma und COSMIC.
 //!
-//! Liest die Nutzereinstellung (`oberflaeche`: `auto`, `kde`, `iced`) aus
+//! Liest die Nutzereinstellung (`oberflaeche`: `auto`, `kde`, `cosmic`) aus
 //! `~/.config/eisscholle/einstellungen.json` und startet die passende
 //! Oberfläche mit allen übergebenen Argumenten (z. B. `--datei <Pfad>`).
 
@@ -51,16 +51,16 @@ fn main() -> ExitCode {
         .unwrap_or_default();
 
     let kde_pfad = finde_programm("eisscholle-kde");
-    let iced_pfad = finde_programm("eisscholle-iced");
+    let cosmic_pfad = finde_programm("eisscholle-cosmic");
 
     let ziel_name = oberflaeche.programm(&desktop, kde_pfad.is_some());
     let ziel = match ziel_name {
-        "eisscholle-kde" => kde_pfad.or(iced_pfad),
-        _ => iced_pfad.or(kde_pfad),
+        "eisscholle-kde" => kde_pfad.or(cosmic_pfad),
+        _ => cosmic_pfad.or(kde_pfad),
     };
 
     let Some(programm) = ziel else {
-        eprintln!("eisscholle-start: Weder eisscholle-kde noch eisscholle-iced gefunden.");
+        eprintln!("eisscholle-start: Weder eisscholle-kde noch eisscholle-cosmic gefunden.");
         return ExitCode::from(1);
     };
 

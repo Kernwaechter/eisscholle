@@ -14,11 +14,12 @@
 //! nachträglich reparieren. Darum wird er groß gezeigt und der Abschluss an eine
 //! bewusste Bestätigung geknüpft.
 
+use cosmic::iced::clipboard;
+use cosmic::widget::{self, button, settings};
+use cosmic::{Element, Task};
 use eisscholle_core::datentraeger::Datentraeger;
-use iced::widget::{Column, Space, button, checkbox, column, container, row, text};
-use iced::{Alignment, Element, Fill, Task, clipboard};
 
-use crate::{dienst, farben, stil};
+use crate::{dienst, stil};
 
 /// Wo die Einrichtung gerade steht.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -114,10 +115,10 @@ impl Zustand {
                 Task::none()
             }
             Nachricht::Waehlen(index) => {
-                if let Phase::Auswahl { gewaehlt, platten } = &mut self.phase {
-                    if index < platten.len() {
-                        *gewaehlt = Some(index);
-                    }
+                if let Phase::Auswahl { gewaehlt, platten } = &mut self.phase
+                    && index < platten.len()
+                {
+                    *gewaehlt = Some(index);
                 }
                 Task::none()
             }
@@ -171,132 +172,92 @@ impl Zustand {
 
     /// Zeichnet die Karte passend zur Phase.
     pub fn view(&self) -> Element<'_, Nachricht> {
-        let kopf = column![
-            text("Sicherung einrichten").size(18).color(farben::TEXT),
-            text("Wähle einen externen Datenträger. Die Eisscholle legt dort einen eigenen Ordner an und verändert sonst nichts.")
-                .size(14)
-                .color(farben::GEDAEMPFT),
-        ]
-        .spacing(4);
+        let erklaerung = stil::gedaempft(
+            "Wähle einen externen Datenträger. Die Eisscholle legt dort einen eigenen Ordner \
+             an und verändert sonst nichts.",
+        );
 
         let inhalt: Element<'_, Nachricht> = match &self.phase {
-            Phase::Ruhend => aktion("Datenträger suchen", Some(Nachricht::Suchen)),
-            Phase::Suchen => hinweis("Suche Datenträger …"),
+            Phase::Ruhend => button::standard("Datenträger suchen")
+                .on_press(Nachricht::Suchen)
+                .into(),
+            Phase::Suchen => stil::gedaempft("Suche Datenträger …").into(),
             Phase::Auswahl { platten, gewaehlt } => auswahl(platten, *gewaehlt),
-            Phase::Laeuft => hinweis("Richte ein … das dauert nur einen Moment."),
-            Phase::Schluessel { schluessel, bestaetigt } => schluesselansicht(schluessel, *bestaetigt),
-            Phase::Fertig => column![
-                text("Eingerichtet. Die erste Sicherung startet beim nächsten Zeitplan-Lauf oder wenn du den Datenträger erneut einsteckst.")
-                    .size(15)
-                    .color(farben::OK_TEXT),
-            ]
+            Phase::Laeuft => stil::gedaempft("Richte ein … das dauert nur einen Moment.").into(),
+            Phase::Schluessel {
+                schluessel,
+                bestaetigt,
+            } => schluesselansicht(schluessel, *bestaetigt),
+            Phase::Fertig => stil::erfolg(
+                "Eingerichtet. Die erste Sicherung startet beim nächsten Zeitplan-Lauf oder \
+                 wenn du den Datenträger erneut einsteckst.",
+            )
             .into(),
-            Phase::Fehler(grund) => column![
-                text(grund.clone()).size(15).color(farben::HINWEIS_TEXT),
-                aktion("Nochmal versuchen", Some(Nachricht::Zuruecksetzen)),
-            ]
-            .spacing(12)
-            .into(),
+            Phase::Fehler(grund) => stil::spalte()
+                .push(stil::warnung(grund.as_str()))
+                .push(button::standard("Nochmal versuchen").on_press(Nachricht::Zuruecksetzen))
+                .into(),
         };
 
-        container(column![kopf, inhalt].spacing(16))
-            .padding(24)
-            .width(Fill)
-            .style(stil::karte)
-            .into()
+        stil::karte(
+            "Sicherung einrichten",
+            stil::spalte().push(erklaerung).push(inhalt),
+        )
     }
-}
-
-/// Ein Umriss-Knopf in Standardhöhe. Ohne Nachricht ist er nicht klickbar.
-fn aktion<'a>(beschriftung: &'a str, nachricht: Option<Nachricht>) -> Element<'a, Nachricht> {
-    let mut b = button(stil::knopf_text(beschriftung))
-        .height(44)
-        .padding([0, 22])
-        .style(stil::knopf_umriss);
-    if let Some(n) = nachricht {
-        b = b.on_press(n);
-    }
-    b.into()
-}
-
-/// Ein einfacher grauer Hinweistext.
-fn hinweis<'a>(satz: &'a str) -> Element<'a, Nachricht> {
-    text(satz).size(15).color(farben::GEDAEMPFT).into()
 }
 
 /// Liste der Datenträger zum Anklicken plus „Einrichten".
-fn auswahl(platten: &[Datentraeger], gewaehlt: Option<usize>) -> Element<'_, Nachricht> {
-    let mut liste = Column::new().spacing(6);
+pub fn datentraegerliste<M: Clone + 'static>(
+    platten: &[Datentraeger],
+    gewaehlt: Option<usize>,
+    waehlen: impl Fn(usize) -> M,
+) -> Element<'_, M> {
+    let mut liste = widget::list_column();
     for (i, platte) in platten.iter().enumerate() {
-        let aktiv = gewaehlt == Some(i);
-        let zeile = row![
-            text(platte.anzeigename()).size(16).color(farben::TEXT),
-            Space::new().width(Fill),
-            text(format!(
-                "{} · {}",
-                platte.dateisystem,
-                platte.groesse_text()
-            ))
-            .size(14)
-            .color(farben::GEDAEMPFT),
-        ]
-        .align_y(Alignment::Center);
-        liste = liste.push(
-            button(container(zeile).height(Fill).align_y(Alignment::Center))
-                .on_press(Nachricht::Waehlen(i))
-                .width(Fill)
-                .height(44)
-                .padding([0, 12])
-                .style(stil::nav_knopf(aktiv)),
+        let zeile = settings::item::builder(platte.anzeigename()).control(stil::gedaempft(
+            format!("{} · {}", platte.dateisystem, platte.groesse_text()),
+        ));
+        liste = liste.add(
+            widget::list::button(zeile)
+                .selected(gewaehlt == Some(i))
+                .on_press(waehlen(i)),
         );
     }
-    let einrichten = button(stil::knopf_text("Einrichten"))
-        .height(44)
-        .padding([0, 24])
-        .style(stil::knopf_gefuellt)
-        .on_press_maybe(gewaehlt.map(|_| Nachricht::Einrichten));
-    column![liste, einrichten].spacing(16).into()
+    liste.into()
+}
+
+/// Liste der Datenträger plus „Einrichten".
+fn auswahl(platten: &[Datentraeger], gewaehlt: Option<usize>) -> Element<'_, Nachricht> {
+    let einrichten =
+        button::suggested("Einrichten").on_press_maybe(gewaehlt.map(|_| Nachricht::Einrichten));
+    stil::spalte()
+        .push(datentraegerliste(platten, gewaehlt, Nachricht::Waehlen))
+        .push(einrichten)
+        .into()
 }
 
 /// Anzeige des Wiederherstellungsschlüssels mit Bestätigung.
 fn schluesselansicht(schluessel: &str, bestaetigt: bool) -> Element<'_, Nachricht> {
-    let kasten = container(
-        text(schluessel)
-            .size(22)
-            .font(iced::Font::MONOSPACE)
-            .color(farben::TEXT),
-    )
-    .padding([16, 20])
-    .width(Fill)
-    .style(stil::codekasten);
+    let warnung = stil::hinweiskasten(widget::text::body(
+        "Das ist dein Wiederherstellungsschlüssel. Er wird nur jetzt gezeigt. Ohne ihn ist \
+         deine Sicherung auf einem neuen Rechner nicht lesbar. Schreibe ihn auf oder speichere \
+         ihn in deinem Passwortmanager, getrennt vom Sicherungsdatenträger.",
+    ));
 
-    let warnung = container(
-        text("Das ist dein Wiederherstellungsschlüssel. Er wird nur jetzt gezeigt. Ohne ihn ist deine Sicherung auf einem neuen Rechner nicht lesbar. Schreibe ihn auf oder speichere ihn in deinem Passwortmanager, getrennt vom Sicherungsdatenträger.")
-            .size(14)
-            .color(farben::HINWEIS_FLIESSTEXT),
-    )
-    .padding(16)
-    .width(Fill)
-    .style(stil::hinweiskasten);
+    let fertig =
+        button::suggested("Fertig").on_press_maybe(bestaetigt.then_some(Nachricht::Abschliessen));
 
-    let fertig = button(stil::knopf_text("Fertig"))
-        .height(44)
-        .padding([0, 24])
-        .style(stil::knopf_gefuellt)
-        .on_press_maybe(bestaetigt.then_some(Nachricht::Abschliessen));
-
-    column![
-        warnung,
-        kasten,
-        aktion("Schlüssel kopieren", Some(Nachricht::SchluesselKopieren)),
-        checkbox(bestaetigt)
-            .label("Ich habe den Schlüssel sicher aufbewahrt")
-            .on_toggle(Nachricht::Bestaetigt)
-            .style(stil::kaestchen),
-        fertig,
-    ]
-    .spacing(16)
-    .into()
+    stil::spalte()
+        .push(warnung)
+        .push(stil::schluesselkasten(schluessel))
+        .push(button::standard("Schlüssel kopieren").on_press(Nachricht::SchluesselKopieren))
+        .push(
+            widget::checkbox(bestaetigt)
+                .label("Ich habe den Schlüssel sicher aufbewahrt")
+                .on_toggle(Nachricht::Bestaetigt),
+        )
+        .push(fertig)
+        .into()
 }
 
 #[cfg(test)]

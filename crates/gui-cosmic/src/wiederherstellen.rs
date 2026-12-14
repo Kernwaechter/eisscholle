@@ -16,11 +16,12 @@
 use std::path::PathBuf;
 use std::process::Command;
 
+use cosmic::iced::clipboard;
+use cosmic::widget::{self, button, text};
+use cosmic::{Element, Task};
 use eisscholle_core::datentraeger::Datentraeger;
-use iced::widget::{Column, Space, button, column, container, row, text, text_input};
-use iced::{Alignment, Element, Fill, Task, clipboard};
 
-use crate::{dienst, farben, stil};
+use crate::{dienst, einrichten, stil};
 
 /// Wo die Seite gerade steht.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -141,10 +142,10 @@ impl Zustand {
                 Task::none()
             }
             Nachricht::Waehlen(i) => {
-                if let Phase::Auswahl { platten, gewaehlt } = &mut self.phase {
-                    if i < platten.len() {
-                        *gewaehlt = Some(i);
-                    }
+                if let Phase::Auswahl { platten, gewaehlt } = &mut self.phase
+                    && i < platten.len()
+                {
+                    *gewaehlt = Some(i);
                 }
                 Task::none()
             }
@@ -206,78 +207,75 @@ impl Zustand {
 
     /// Zeichnet die Seite.
     pub fn view(&self) -> Element<'_, Nachricht> {
-        let kopf = column![
-            text("Wiederherstellen").size(28).font(stil::FETT).color(farben::TEXT),
-            text("Hole dein Zuhause auf einen neuen Rechner oder nach einem Verlust zurück.")
-                .size(15)
-                .color(farben::GEDAEMPFT),
-        ]
-        .spacing(4);
+        let kopf = stil::seitenkopf(
+            "Wiederherstellen",
+            "Hole dein Zuhause auf einen neuen Rechner oder nach einem Verlust zurück.",
+        );
 
         let inhalt: Element<'_, Nachricht> = match &self.phase {
-            Phase::Start => column![
-                text("Stecke die Platte mit deiner Sicherung ein. Du brauchst den Wiederherstellungsschlüssel, den du beim Einrichten bekommen hast.")
-                    .size(15)
-                    .color(farben::GEDAEMPFT),
-                knopf_gefuellt("Datenträger suchen", Some(Nachricht::Suchen)),
-            ]
-            .spacing(16)
-            .into(),
-            Phase::Suchen => hinweis("Suche Datenträger …"),
-            Phase::Auswahl { platten, gewaehlt } => self.auswahl(platten, *gewaehlt),
-            Phase::Verbindet => hinweis("Prüfe den Schlüssel …"),
-            Phase::Verbunden { versionen } => column![
-                text(format!("Verbunden. Die Sicherung enthält {versionen} Version(en).")).size(16).color(farben::OK_TEXT),
-                text(format!(
-                    "Die neueste Version wird in einen neuen Ordner zurückgeholt: ~/Wiederhergestellt-{}. Dein aktuelles Zuhause bleibt unverändert.",
-                    eisscholle_core::zeit::heute()
+            Phase::Start => stil::spalte()
+                .push(stil::gedaempft(
+                    "Stecke die Platte mit deiner Sicherung ein. Du brauchst den \
+                     Wiederherstellungsschlüssel, den du beim Einrichten bekommen hast.",
                 ))
-                .size(14)
-                .color(farben::GEDAEMPFT),
-                knopf_gefuellt("Zurückholen", Some(Nachricht::Zurueckholen)),
-            ]
-            .spacing(14)
+                .push(button::suggested("Datenträger suchen").on_press(Nachricht::Suchen))
+                .into(),
+            Phase::Suchen => stil::gedaempft("Suche Datenträger …").into(),
+            Phase::Auswahl { platten, gewaehlt } => self.auswahl(platten, *gewaehlt),
+            Phase::Verbindet => stil::gedaempft("Prüfe den Schlüssel …").into(),
+            Phase::Verbunden { versionen } => stil::spalte()
+                .push(stil::erfolg(format!(
+                    "Verbunden. Die Sicherung enthält {versionen} Version(en)."
+                )))
+                .push(stil::gedaempft(format!(
+                    "Die neueste Version wird in einen neuen Ordner zurückgeholt: \
+                     ~/Wiederhergestellt-{}. Dein aktuelles Zuhause bleibt unverändert.",
+                    eisscholle_core::zeit::heute()
+                )))
+                .push(button::suggested("Zurückholen").on_press(Nachricht::Zurueckholen))
+                .into(),
+            Phase::Holt => stil::gedaempft(
+                "Hole dein Zuhause zurück … das kann je nach Größe eine Weile dauern.",
+            )
             .into(),
-            Phase::Holt => hinweis("Hole dein Zuhause zurück … das kann je nach Größe eine Weile dauern."),
             Phase::Fertig(ordner) => {
-                let liste = programmliste_in(ordner);
-                let befehl = installationsbefehl(&liste);
-                column![
-                    text("Fertig. Dein gesichertes Zuhause liegt hier:").size(16).color(farben::OK_TEXT),
-                    text(ordner.display().to_string()).size(14).color(farben::TEXT),
-                    text("Deine Einstellungen (auch die von Plasma) liegen darin unter „.config“. Übernimm, was du brauchst.")
-                        .size(14)
-                        .color(farben::GEDAEMPFT),
-                    text("Programme von deinem alten Rechner einspielen (nur Programme, die du selbst installiert hattest):")
-                        .size(14)
-                        .color(farben::TEXT),
-                    container(text(befehl).size(14).font(iced::Font::MONOSPACE).color(farben::TEXT))
-                        .padding([10, 12])
-                        .width(Fill)
-                        .style(stil::codekasten),
-                    row![
-                        knopf_gefuellt("Ordner öffnen", Some(Nachricht::OrdnerOeffnen)),
-                        knopf_umriss("Befehl kopieren", Nachricht::BefehlKopieren),
-                    ]
-                    .spacing(12),
-                ]
-                .spacing(12)
-                .into()
+                let befehl = installationsbefehl(&programmliste_in(ordner));
+                stil::spalte()
+                    .push(stil::erfolg("Fertig. Dein gesichertes Zuhause liegt hier:"))
+                    .push(text::body(ordner.display().to_string()))
+                    .push(stil::gedaempft(
+                        "Deine Einstellungen (auch die des Desktops) liegen darin unter \
+                         „.config“. Übernimm, was du brauchst.",
+                    ))
+                    .push(text::body(
+                        "Programme von deinem alten Rechner einspielen (nur Programme, die du \
+                         selbst installiert hattest):",
+                    ))
+                    .push(stil::codekasten(befehl))
+                    .push(
+                        stil::knopfzeile()
+                            .push(
+                                button::suggested("Ordner öffnen")
+                                    .on_press(Nachricht::OrdnerOeffnen),
+                            )
+                            .push(
+                                button::standard("Befehl kopieren")
+                                    .on_press(Nachricht::BefehlKopieren),
+                            ),
+                    )
+                    .into()
             }
-            Phase::Fehler(g) => column![
-                text(g.clone()).size(15).color(farben::HINWEIS_TEXT),
-                knopf_umriss("Nochmal versuchen", Nachricht::Zuruecksetzen),
-            ]
-            .spacing(12)
-            .into(),
+            Phase::Fehler(g) => stil::spalte()
+                .push(stil::warnung(g.as_str()))
+                .push(button::standard("Nochmal versuchen").on_press(Nachricht::Zuruecksetzen))
+                .into(),
         };
 
-        column![
-            kopf,
-            container(inhalt).padding(24).width(Fill).style(stil::karte)
-        ]
-        .spacing(24)
-        .into()
+        stil::spalte()
+            .push(kopf)
+            .push(stil::karte("Sicherung zurückholen", inhalt))
+            .spacing(cosmic::theme::spacing().space_l)
+            .into()
     }
 
     /// Datenträgerliste, Schlüsselfeld und „Verbinden".
@@ -286,75 +284,30 @@ impl Zustand {
         platten: &'a [Datentraeger],
         gewaehlt: Option<usize>,
     ) -> Element<'a, Nachricht> {
-        let mut liste = Column::new().spacing(6);
-        for (i, p) in platten.iter().enumerate() {
-            let zeile = row![
-                text(p.anzeigename()).size(16).color(farben::TEXT),
-                Space::new().width(Fill),
-                text(format!("{} · {}", p.dateisystem, p.groesse_text()))
-                    .size(14)
-                    .color(farben::GEDAEMPFT),
-            ]
-            .align_y(Alignment::Center);
-            liste = liste.push(
-                button(container(zeile).height(Fill).align_y(Alignment::Center))
-                    .on_press(Nachricht::Waehlen(i))
-                    .width(Fill)
-                    .height(44)
-                    .padding([0, 12])
-                    .style(stil::nav_knopf(gewaehlt == Some(i))),
-            );
-        }
-        let feld = text_input(
+        let feld = widget::text_input(
             "Wiederherstellungsschlüssel, z. B. ABCD-EFGH-…",
-            &self.schluessel,
+            self.schluessel.as_str(),
         )
         .on_input(Nachricht::SchluesselGetippt)
-        .style(stil::eingabe)
-        .on_submit_maybe(gewaehlt.map(|_| Nachricht::Verbinden))
-        .padding(12)
-        .size(16)
-        .font(iced::Font::MONOSPACE);
-        column![
-            text("Wähle den Datenträger mit der Sicherung:").size(14).color(farben::GEDAEMPFT),
-            liste,
-            text("Auf einem neuen Rechner: Schlüssel eingeben. Auf dem alten (Schlüssel noch im Schlüsselbund) kannst du das Feld leer lassen.")
-                .size(14)
-                .color(farben::GEDAEMPFT),
-            feld,
-            knopf_gefuellt("Verbinden", gewaehlt.map(|_| Nachricht::Verbinden)),
-        ]
-        .spacing(12)
-        .into()
+        .on_submit_maybe(gewaehlt.map(|_| |_| Nachricht::Verbinden));
+        stil::spalte()
+            .push(stil::gedaempft("Wähle den Datenträger mit der Sicherung:"))
+            .push(einrichten::datentraegerliste(
+                platten,
+                gewaehlt,
+                Nachricht::Waehlen,
+            ))
+            .push(stil::gedaempft(
+                "Auf einem neuen Rechner: Schlüssel eingeben. Auf dem alten (Schlüssel noch im \
+                 Schlüsselbund) kannst du das Feld leer lassen.",
+            ))
+            .push(feld)
+            .push(
+                button::suggested("Verbinden")
+                    .on_press_maybe(gewaehlt.map(|_| Nachricht::Verbinden)),
+            )
+            .into()
     }
-}
-
-/// Grauer Hinweistext.
-fn hinweis<'a>(satz: &'a str) -> Element<'a, Nachricht> {
-    text(satz).size(15).color(farben::GEDAEMPFT).into()
-}
-
-/// Gefüllter Knopf; ohne Nachricht ausgegraut.
-fn knopf_gefuellt<'a>(
-    beschriftung: &'a str,
-    nachricht: Option<Nachricht>,
-) -> Element<'a, Nachricht> {
-    button(stil::knopf_text(beschriftung))
-        .on_press_maybe(nachricht)
-        .height(44)
-        .padding([0, 24])
-        .style(stil::knopf_gefuellt)
-        .into()
-}
-
-/// Umriss-Knopf.
-fn knopf_umriss(beschriftung: &str, nachricht: Nachricht) -> Element<'_, Nachricht> {
-    button(stil::knopf_text(beschriftung))
-        .on_press(nachricht)
-        .height(44)
-        .padding([0, 22])
-        .style(stil::knopf_umriss)
-        .into()
 }
 
 #[cfg(test)]

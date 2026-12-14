@@ -1,6 +1,6 @@
 # Eisscholle
 
-Einfache Sicherung mit Versionen für **Debian / Ubuntu** (KDE Plasma, Wayland).
+Einfache Sicherung mit Versionen für **Debian / Ubuntu** (KDE Plasma oder COSMIC, Wayland).
 Gedacht für Umsteiger und den Alltag: Platte anstecken, Frage beantworten, fertig.
 Dazu ein Problemreport, der nichts ohne dein Wissen verschickt.
 
@@ -18,7 +18,7 @@ Oberflächen) ist geplant und folgt in dieser Reihenfolge:
 1. UI-Design der Seiten (steht)
 2. Kern und Kommandozeile
 3. Hintergrunddienst mit D-Bus
-4. Oberfläche in iced
+4. Oberfläche als COSMIC-App (libcosmic)
 5. Dolphin-Menü „Frühere Versionen"
 6. Oberfläche für KDE (Qt6/QML)
 7. `.deb`-Pakete und CI
@@ -30,7 +30,7 @@ Oberflächen) ist geplant und folgt in dieser Reihenfolge:
 | `crates/core` | Kernlogik, ohne Fenster |
 | `crates/cli` | Kommandozeile `eisscholle` |
 | `crates/daemon` | Hintergrunddienst (Platzhalter) |
-| `crates/gui-iced` | Oberfläche in iced (Platzhalter) |
+| `crates/gui-cosmic` | Oberfläche als COSMIC-App mit libcosmic (`eisscholle-cosmic`) |
 | `crates/gui-kde` | Oberfläche für KDE/Qt (Platzhalter) |
 
 ## Bauen und testen
@@ -49,7 +49,7 @@ cargo fmt --all -- --check                       # Formatierung
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace                           # schnelle Tests
 scripts/integrationstest.sh                      # inkl. D-Bus und Schlüsselbund
-cargo build --release --workspace && cargo deb -p eisscholle-gui-iced --no-build
+cargo build --release --workspace && cargo deb -p eisscholle-gui-cosmic --no-build
 ```
 
 Die CI (`.github/workflows/ci.yml`) macht dasselbe in einem Debian-Testing-Container
@@ -66,9 +66,24 @@ und baut das `.deb`; bei einem Tag `v…` wird es als Release veröffentlicht.
 6. *Übersicht* → „Jetzt sichern". Danach in Dolphin Rechtsklick auf eine Datei → „Frühere Versionen".
 7. *Wiederherstellen*: Platte wählen, Schlüssel eingeben, Ziel ist immer ein **neuer** Ordner `~/Wiederhergestellt-<Datum>`.
 8. *Problemreport*: Bereiche wählen, Vorschau lesen (geschwärzt), speichern. Es wird nichts gesendet.
-9. Wayland-Probe: `env -u DISPLAY eisscholle-iced` muss starten.
+9. Wayland-Probe: `env -u DISPLAY eisscholle-cosmic` muss starten.
 
 Nicht in dieser Version: KDE/Qt-Oberfläche (Platzhalter, nicht im Paket).
+
+## COSMIC-Oberfläche
+
+`eisscholle-cosmic` ist eine COSMIC-App auf Basis von
+[libcosmic](https://github.com/pop-os/libcosmic), der Bibliothek des
+COSMIC-Desktops von System76. Sie übernimmt Kopfleiste, Seitenleiste,
+hell/dunkel, Akzentfarbe und Abstände aus den COSMIC-Einstellungen und läuft
+auch unter anderen Wayland-Desktops (dann mit dem COSMIC-Standardthema).
+
+* libcosmic kommt per Git mit fester Revision (`crates/gui-cosmic/Cargo.toml`)
+  und braucht Rust 1.93 oder neuer.
+* Zum Bauen unter Debian/Ubuntu zusätzlich:
+  `sudo apt install libxkbcommon-dev libwayland-dev libexpat1-dev libfontconfig-dev`
+* `eisscholle-start` startet unter Plasma die KDE-Oberfläche (falls installiert),
+  sonst die COSMIC-App. Eine alte Einstellung `"oberflaeche": "iced"` gilt als `cosmic`.
 
 ## Webseite
 

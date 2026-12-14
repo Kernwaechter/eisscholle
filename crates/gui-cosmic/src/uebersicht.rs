@@ -9,12 +9,14 @@
 //!
 //! Der Knopf „Jetzt sichern" sperrt sich, solange eine Sicherung läuft.
 
-use iced::widget::{Space, button, column, container, row, text};
-use iced::{Alignment, Element, Fill, Task};
+use cosmic::iced::Length;
+use cosmic::widget::{self, button, text};
+use cosmic::{Element, Task};
 
 use crate::dienst::{self, Stand};
+use crate::stil;
+use crate::symbole::{self, Statusfarbe};
 use crate::zeitleiste::zeit_deutsch;
-use crate::{farben, stil, symbole};
 
 /// Zustand der Seite.
 #[derive(Debug, Clone, Default)]
@@ -77,125 +79,97 @@ impl Zustand {
 
     /// Zeichnet die Seite.
     pub fn view(&self) -> Element<'_, Nachricht> {
-        let kopf = column![
-            text("Übersicht").size(28).font(stil::FETT).color(farben::TEXT),
-            text("Hier siehst du auf einen Blick, ob alles gesichert ist.")
-                .size(15)
-                .color(farben::GEDAEMPFT),
-        ]
-        .spacing(4);
+        let kopf = stil::seitenkopf(
+            "Übersicht",
+            "Hier siehst du auf einen Blick, ob alles gesichert ist.",
+        );
 
         let inhalt: Element<'_, Nachricht> = match &self.stand {
-            None => text("Frage den Stand ab …")
-                .size(15)
-                .color(farben::GEDAEMPFT)
+            None => stil::gedaempft("Frage den Stand ab …").into(),
+            Some(Err(grund)) => stil::spalte()
+                .push(text::title4("Der Hintergrunddienst antwortet nicht."))
+                .push(stil::gedaempft(grund.as_str()))
+                .push(button::standard("Erneut versuchen").on_press(Nachricht::Aktualisieren))
                 .into(),
-            Some(Err(grund)) => column![
-                text("Der Hintergrunddienst antwortet nicht.")
-                    .size(18)
-                    .color(farben::HINWEIS_TEXT),
-                text(grund.clone()).size(14).color(farben::GEDAEMPFT),
-                knopf_umriss("Erneut versuchen", Nachricht::Aktualisieren),
-            ]
-            .spacing(12)
-            .into(),
             Some(Ok(s)) => self.stand_ansicht(s),
         };
 
-        column![
-            kopf,
-            container(inhalt).padding(24).width(Fill).style(stil::karte)
-        ]
-        .spacing(24)
-        .into()
+        stil::spalte()
+            .push(kopf)
+            .push(stil::karte("Sicherung", inhalt))
+            .spacing(cosmic::theme::spacing().space_l)
+            .into()
     }
 
-    /// Die Karte für einen gemeldeten Stand.
+    /// Der Karteninhalt für einen gemeldeten Stand.
     fn stand_ansicht<'a>(&'a self, s: &'a Stand) -> Element<'a, Nachricht> {
         match s.zustand.as_str() {
-            "kein_ziel" => column![
-                text("Noch keine Sicherung eingerichtet").size(20).color(farben::TEXT),
-                text("Stecke eine externe Platte ein und richte die Sicherung einmal ein. Danach läuft alles von selbst.")
-                    .size(15)
-                    .color(farben::GEDAEMPFT),
-                button(stil::knopf_text("Jetzt einrichten"))
-                    .on_press(Nachricht::ZurEinrichtung)
-                    .height(44)
-                    .padding([0, 24])
-                    .style(stil::knopf_gefuellt),
-            ]
-            .spacing(12)
-            .into(),
-            "nicht_bereit" => column![
-                text("Sicherungsdatenträger nicht eingesteckt").size(20).color(farben::TEXT),
-                text(format!(
+            "kein_ziel" => stil::spalte()
+                .push(text::title4("Noch keine Sicherung eingerichtet"))
+                .push(stil::gedaempft(
+                    "Stecke eine externe Platte ein und richte die Sicherung einmal ein. \
+                     Danach läuft alles von selbst.",
+                ))
+                .push(button::suggested("Jetzt einrichten").on_press(Nachricht::ZurEinrichtung))
+                .into(),
+            "nicht_bereit" => stil::spalte()
+                .push(text::title4("Sicherungsdatenträger nicht eingesteckt"))
+                .push(stil::gedaempft(format!(
                     "Stecke „{}“ ein. Sobald er da ist, sichert die Eisscholle von selbst.",
                     s.ziel_name
-                ))
-                .size(15)
-                .color(farben::GEDAEMPFT),
-            ]
-            .spacing(8)
-            .into(),
+                )))
+                .into(),
             "bereit" => {
                 let letzte = if s.letzte_zeit.is_empty() {
                     "Es gibt noch keine Sicherung.".to_string()
                 } else {
                     format!("Letzte Sicherung: {}", zeit_deutsch(&s.letzte_zeit))
                 };
-                let jetzt = button(stil::knopf_text(if self.sichert {
+                let jetzt = button::suggested(if self.sichert {
                     "Sichere …"
                 } else {
                     "Jetzt sichern"
-                }))
-                    .on_press_maybe((!self.sichert).then_some(Nachricht::Sichern))
-                    .height(44)
-                    .padding([0, 24])
-                    .style(stil::knopf_gefuellt);
-                let mut spalte = column![
-                    row![
-                        symbole::symbol(symbole::HAKEN, 26.0, farben::OK),
-                        text("Datenträger bereit").size(20).color(farben::TEXT),
-                    ]
-                    .spacing(10)
-                    .align_y(Alignment::Center),
-                    text(letzte).size(15).color(farben::TEXT),
-                    text(format!("{} Versionen auf „{}“", s.anzahl, s.ziel_name))
-                        .size(14)
-                        .color(farben::GEDAEMPFT),
-                    row![jetzt, Space::new().width(Fill)],
-                ]
-                .spacing(10);
+                })
+                .on_press_maybe((!self.sichert).then_some(Nachricht::Sichern));
+                let mut spalte = stil::spalte()
+                    .push(
+                        widget::row::with_capacity(2)
+                            .push(symbole::symbol_farbig(
+                                symbole::HAKEN,
+                                24,
+                                Statusfarbe::Erfolg,
+                            ))
+                            .push(text::title4("Datenträger bereit"))
+                            .spacing(cosmic::theme::spacing().space_xs)
+                            .align_y(cosmic::iced::Alignment::Center),
+                    )
+                    .push(text::body(letzte))
+                    .push(stil::gedaempft(format!(
+                        "{} Versionen auf „{}“",
+                        s.anzahl, s.ziel_name
+                    )))
+                    .push(
+                        widget::row::with_capacity(2)
+                            .push(jetzt)
+                            .width(Length::Fill),
+                    );
                 match &self.meldung {
-                    Some(Ok(m)) => spalte = spalte.push(text(m.clone()).size(14).color(farben::OK_TEXT)),
+                    Some(Ok(m)) => spalte = spalte.push(stil::erfolg(m.as_str())),
                     Some(Err(m)) => {
-                        spalte = spalte.push(
-                            text(format!("Sicherung nicht möglich: {m}")).size(14).color(farben::HINWEIS_TEXT),
-                        );
+                        spalte =
+                            spalte.push(stil::warnung(format!("Sicherung nicht möglich: {m}")));
                     }
                     None => {}
                 }
                 spalte.into()
             }
-            _ => column![
-                text("Es gibt ein Problem mit der Sicherung").size(20).color(farben::HINWEIS_TEXT),
-                text(s.hinweis.clone()).size(15).color(farben::GEDAEMPFT),
-                knopf_umriss("Erneut prüfen", Nachricht::Aktualisieren),
-            ]
-            .spacing(10)
-            .into(),
+            _ => stil::spalte()
+                .push(stil::warnung("Es gibt ein Problem mit der Sicherung").size(20))
+                .push(stil::gedaempft(s.hinweis.as_str()))
+                .push(button::standard("Erneut prüfen").on_press(Nachricht::Aktualisieren))
+                .into(),
         }
     }
-}
-
-/// Umriss-Knopf in Standardhöhe.
-fn knopf_umriss(beschriftung: &str, nachricht: Nachricht) -> Element<'_, Nachricht> {
-    button(stil::knopf_text(beschriftung))
-        .on_press(nachricht)
-        .height(44)
-        .padding([0, 22])
-        .style(stil::knopf_umriss)
-        .into()
 }
 
 #[cfg(test)]

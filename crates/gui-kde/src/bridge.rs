@@ -743,7 +743,7 @@ impl qobject::EisscholleController {
         }
     }
 
-    /// Speichert die bevorzugte Oberfläche (`auto`, `kde` oder `iced`).
+    /// Speichert die bevorzugte Oberfläche (`auto`, `kde` oder `cosmic`).
     pub fn update_preferred_ui(mut self: Pin<&mut Self>, ui: &QString) {
         let wahl = Oberflaeche::aus_kennung(&ui.to_string());
         let Some(pfad) = einstellungen::standard_pfad() else {

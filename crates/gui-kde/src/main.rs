@@ -3,7 +3,7 @@
 //!
 //! Nutzt Qt6/QML mit KDE Kirigami (`org.kde.kirigami` + `FormCard`) über
 //! `cxx-qt`, Breeze-Desktop-Stil, native Wayland-Integration und spricht mit
-//! demselben Hintergrunddienst (`org.eisscholle.Daemon1`) wie `eisscholle-iced`.
+//! demselben Hintergrunddienst (`org.eisscholle.Daemon1`) wie `eisscholle-cosmic`.
 
 mod bridge;
 mod dienst;

@@ -220,7 +220,7 @@ fn ist_ausfuehrbar(pfad: &Path) -> bool {
 fn oberflaeche_oeffnen() {
     let cmd = finde_programm("eisscholle-start")
         .or_else(|| finde_programm("eisscholle-kde"))
-        .or_else(|| finde_programm("eisscholle-iced"));
+        .or_else(|| finde_programm("eisscholle-cosmic"));
     if let Some(pfad) = cmd {
         let _ = Command::new(pfad).spawn();
     }
