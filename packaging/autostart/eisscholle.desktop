@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[Desktop Entry]
+Type=Application
+Name=Eisscholle
+GenericName=Sicherung mit früheren Versionen
+Comment=Sichert dein Zuhause und holt frühere Fassungen von Dateien zurück
+Exec=eisscholle-tray
+Icon=eisscholle
+Terminal=false
+Categories=Utility;Archiving;
+X-GNOME-Autostart-enabled=true

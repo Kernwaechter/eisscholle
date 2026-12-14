@@ -29,12 +29,29 @@ pub fn standard_pfad() -> Option<PathBuf> {
     Some(basis.join("autostart").join("eisscholle.desktop"))
 }
 
-/// Prüft, ob der Autostart aktiv ist (Standardpfad).
+/// Systemweiter Autostart-Eintrag, den das Paket mitbringt.
+///
+/// Er heißt genauso wie der Eintrag im Nutzerordner. Nach XDG-Regel gewinnt der
+/// Nutzereintrag; mit `Hidden=true` darin ist der Autostart für diesen Nutzer aus.
+pub const SYSTEM_PFAD: &str = "/etc/xdg/autostart/eisscholle.desktop";
+
+/// Prüft, ob der Autostart aktiv ist (Standardpfade).
 pub fn ist_aktiv() -> bool {
-    standard_pfad().is_some_and(|p| ist_aktiv_in(&p))
+    standard_pfad().is_some_and(|p| ist_aktiv_mit(&p, Path::new(SYSTEM_PFAD)))
 }
 
-/// Prüft, ob der Autostart für einen konkreten Pfad aktiv ist.
+/// Prüft den Autostart für einen Nutzer- und einen Systemeintrag.
+///
+/// Gibt es den Nutzereintrag, entscheidet er. Sonst zählt der Systemeintrag.
+pub fn ist_aktiv_mit(nutzer: &Path, system: &Path) -> bool {
+    if nutzer.exists() {
+        ist_aktiv_in(nutzer)
+    } else {
+        ist_aktiv_in(system)
+    }
+}
+
+/// Prüft, ob ein einzelner Autostart-Eintrag aktiv ist.
 pub fn ist_aktiv_in(pfad: &Path) -> bool {
     match fs::read_to_string(pfad) {
         Ok(inhalt) => !inhalt.lines().any(|z| z.trim() == "Hidden=true"),
@@ -53,19 +70,18 @@ pub fn setzen(aktiv: bool) -> io::Result<()> {
     setzen_in(&pfad, aktiv)
 }
 
-/// Aktiviert oder deaktiviert den Autostart für einen konkreten Pfad.
+/// Aktiviert oder deaktiviert den Autostart über den Nutzereintrag.
+///
+/// Aus heißt: Eintrag mit `Hidden=true`. Nur Löschen reicht nicht, denn dann
+/// würde der systemweite Eintrag des Pakets wieder greifen.
 pub fn setzen_in(pfad: &Path, aktiv: bool) -> io::Result<()> {
+    if let Some(ordner) = pfad.parent() {
+        fs::create_dir_all(ordner)?;
+    }
     if aktiv {
-        if let Some(ordner) = pfad.parent() {
-            fs::create_dir_all(ordner)?;
-        }
         fs::write(pfad, AUTOSTART_DESKTOP)
     } else {
-        match fs::remove_file(pfad) {
-            Ok(()) => Ok(()),
-            Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
-            Err(e) => Err(e),
-        }
+        fs::write(pfad, format!("{AUTOSTART_DESKTOP}Hidden=true\n"))
     }
 }
 
@@ -90,8 +106,42 @@ mod tests {
 
         setzen_in(&pfad, false).unwrap();
         assert!(!ist_aktiv_in(&pfad));
-        // Zweites Deaktivieren ohne Datei darf keinen Fehler werfen.
+        // Zweites Deaktivieren darf keinen Fehler werfen.
         setzen_in(&pfad, false).unwrap();
+        assert!(!ist_aktiv_in(&pfad));
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn paketdatei_gleicht_nutzereintrag() {
+        // Das Paket legt diese Datei nach /etc/xdg/autostart/. Sie muss zum
+        // Nutzereintrag passen, sonst startet je nach Weg ein anderes Programm.
+        let paket = include_str!("../../../packaging/autostart/eisscholle.desktop");
+        assert_eq!(paket, AUTOSTART_DESKTOP);
+    }
+
+    #[test]
+    fn systemeintrag_gilt_bis_nutzer_ihn_abschaltet() {
+        let dir = std::env::temp_dir().join(format!("eisscholle-auto-sys-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let nutzer = dir.join("nutzer").join("eisscholle.desktop");
+        let system = dir.join("system").join("eisscholle.desktop");
+
+        // Weder Nutzer- noch Systemeintrag: aus.
+        assert!(!ist_aktiv_mit(&nutzer, &system));
+
+        // Paket installiert: an, ohne dass der Nutzer etwas tut.
+        setzen_in(&system, true).unwrap();
+        assert!(ist_aktiv_mit(&nutzer, &system));
+
+        // Nutzer schaltet ab: Nutzereintrag mit Hidden=true überdeckt den Systemeintrag.
+        setzen_in(&nutzer, false).unwrap();
+        assert!(!ist_aktiv_mit(&nutzer, &system));
+
+        // Und wieder an.
+        setzen_in(&nutzer, true).unwrap();
+        assert!(ist_aktiv_mit(&nutzer, &system));
 
         let _ = fs::remove_dir_all(&dir);
     }

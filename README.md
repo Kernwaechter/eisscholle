@@ -57,7 +57,7 @@ und baut das `.deb`; bei einem Tag `v…` wird es als Release veröffentlicht.
 
 1. Installieren: `sudo apt install ./eisscholle_0.1.0-1_amd64.deb`
    (restic und die übrigen Helfer sind nur empfohlen; fehlen sie, bietet die Eisscholle die Installation unter *Einstellungen* an.)
-2. Abmelden/Anmelden oder `systemctl --user daemon-reload`, damit Dienst und Zeitgeber bekannt sind.
+2. Abmelden und wieder anmelden. Danach steht das Eisscholle-Symbol im Systemabschnitt der Kontrollleiste (Autostart über `/etc/xdg/autostart/`). Ohne Neuanmeldung: `eisscholle-tray &` starten.
 3. `eisscholle pruefen` – zeigt, was gefunden wurde und wo.
 4. Programm „Eisscholle" starten (Anwendungsmenü). Unter *Einstellungen* fehlende Pakete installieren (Polkit-Abfrage).
 5. Externe Platte anstecken: Benachrichtigung „Als Sicherung verwenden?" → *Einrichten*. **Wiederherstellungsschlüssel notieren.**
