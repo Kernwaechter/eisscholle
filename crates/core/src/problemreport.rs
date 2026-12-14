@@ -213,7 +213,7 @@ pub fn sammeln(bereich: Bereich) -> String {
                     "eisscholle",
                     "restic",
                     "udisks2",
-                    "gnome-keyring",
+                    "kwallet6",
                     "packagekit",
                 ],
             ));

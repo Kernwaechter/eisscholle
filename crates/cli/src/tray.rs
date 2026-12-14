@@ -2,7 +2,8 @@
 //! System-Tray-Symbol (`eisscholle-tray`) über StatusNotifierItem (SNI).
 //!
 //! Läuft im Hintergrund (z. B. über den XDG-Autostart) und zeigt im
-//! Statusbereich der COSMIC-Leiste den aktuellen Sicherungsstatus sowie schnellen Zugriff auf „Öffnen“ und „Jetzt sichern“.
+//! Systemabschnitt der Plasma-Kontrollleiste den aktuellen Sicherungsstatus
+//! sowie schnellen Zugriff auf „Öffnen“ und „Jetzt sichern“.
 
 use std::env;
 use std::path::{Path, PathBuf};
@@ -217,7 +218,7 @@ fn ist_ausfuehrbar(pfad: &Path) -> bool {
 }
 
 fn oberflaeche_oeffnen() {
-    if let Some(pfad) = finde_programm("eisscholle-cosmic") {
+    if let Some(pfad) = finde_programm("eisscholle-kde") {
         let _ = Command::new(pfad).spawn();
     }
 }

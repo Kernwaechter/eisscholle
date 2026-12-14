@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Fehlende Programme über PackageKit nachinstallieren.
 //!
-//! **Warum PackageKit?** Es ist die gemeinsame Paketschnittstelle der Desktops
-//! (auch der COSMIC Store nutzt sie). Die Eisscholle braucht dadurch **keine** Root-Rechte und fasst apt
+//! **Warum PackageKit?** Es ist die Paketschnittstelle von Plasma (auch Discover
+//! nutzt sie). Die Eisscholle braucht dadurch **keine** Root-Rechte und fasst apt
 //! nicht selbst an: PackageKit fragt über Polkit nach dem Passwort des Nutzers,
-//! in dem Polkit-Fenster des Desktops. Ohne diese Zustimmung geschieht
+//! in einem Fenster, das Plasma ohnehin kennt. Ohne diese Zustimmung geschieht
 //! nichts. Ist PackageKit nicht vorhanden, bleibt der Hinweis mit dem Befehl zum
 //! Kopieren.
 //!

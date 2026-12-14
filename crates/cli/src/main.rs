@@ -22,7 +22,7 @@ use eisscholle_core::pruefung::{Pruefergebnis, Pruefstatus, pruefe_alle, suchpfa
 #[command(
     name = "eisscholle",
     version,
-    about = "Eisscholle: einfache Sicherung mit Versionen für Debian/Ubuntu mit COSMIC"
+    about = "Eisscholle: einfache Sicherung mit Versionen für Debian und KDE Plasma"
 )]
 struct Argumente {
     /// Der auszuführende Befehl.

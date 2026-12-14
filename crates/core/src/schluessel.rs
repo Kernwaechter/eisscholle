@@ -2,8 +2,7 @@
 //! Wiederherstellungsschlüssel: das Passwort des Sicherungs-Repositories.
 //!
 //! **Idee:** Beim Einrichten erzeugt die Eisscholle ein langes Zufallspasswort.
-//! Es liegt im Schlüsselbund des Nutzers (unter COSMIC der GNOME-Schlüsselbund),
-//! damit niemand es tippen muss.
+//! Es liegt im Schlüsselbund des Nutzers (KWallet), damit niemand es tippen muss.
 //! Zusätzlich wird es dem Nutzer **einmal** gezeigt, zum Ausdrucken oder
 //! Aufschreiben. Wer den Rechner verliert, kommt mit diesem Schlüssel an seine
 //! Sicherung auf einem neuen Gerät; ohne ihn ist sie nicht mehr lesbar. Das ist

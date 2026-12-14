@@ -6,7 +6,8 @@
 # Bus durchläuft. Dieses Skript startet eine eigene, wegwerfbare Sitzung dafür:
 #
 #   * einen privaten Benutzer-Bus (dbus-run-session),
-#   * einen entsperrten gnome-keyring (den Schlüsselbund, den auch COSMIC nutzt),
+#   * einen entsperrten gnome-keyring (spricht dieselbe Secret-Service-Schnittstelle
+#     wie KWallet),
 #   * den Dienst eisscholle-daemon,
 #   * einen leeren Konfigurationsordner, damit nichts Echtes berührt wird.
 #

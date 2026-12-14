@@ -1,6 +1,6 @@
 # Eisscholle
 
-Einfache Sicherung mit Versionen für **Debian / Ubuntu** mit dem **COSMIC**-Desktop (Wayland).
+Einfache Sicherung mit Versionen für **Debian / Ubuntu** mit **KDE Plasma 6**, z. B. **TUXEDO OS** (Wayland).
 Gedacht für Umsteiger und den Alltag: Platte anstecken, Frage beantworten, fertig.
 Dazu ein Problemreport, der nichts ohne dein Wissen verschickt.
 
@@ -18,8 +18,9 @@ Oberfläche) ist geplant und folgt in dieser Reihenfolge:
 1. UI-Design der Seiten (steht)
 2. Kern und Kommandozeile
 3. Hintergrunddienst mit D-Bus
-4. Oberfläche als COSMIC-App (libcosmic)
-5. `.deb`-Pakete und CI
+4. Oberfläche für KDE Plasma (Qt6/QML/Kirigami)
+5. Dolphin-Menü „Frühere Versionen"
+6. `.deb`-Pakete und CI
 
 ## Aufbau
 
@@ -28,7 +29,7 @@ Oberfläche) ist geplant und folgt in dieser Reihenfolge:
 | `crates/core` | Kernlogik, ohne Fenster |
 | `crates/cli` | Kommandozeile `eisscholle` und Tray-Symbol `eisscholle-tray` |
 | `crates/daemon` | Hintergrunddienst (Platzhalter) |
-| `crates/gui-cosmic` | Oberfläche als COSMIC-App mit libcosmic (`eisscholle-cosmic`) |
+| `crates/gui-kde` | Oberfläche für KDE Plasma (`eisscholle-kde`) |
 
 ## Bauen und testen
 
@@ -46,13 +47,13 @@ cargo fmt --all -- --check                       # Formatierung
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace                           # schnelle Tests
 scripts/integrationstest.sh                      # inkl. D-Bus und Schlüsselbund
-cargo build --release --workspace && cargo deb -p eisscholle-gui-cosmic --no-build
+cargo build --release --workspace && cargo deb -p eisscholle-gui-kde --no-build
 ```
 
 Die CI (`.github/workflows/ci.yml`) macht dasselbe in einem Debian-Testing-Container
 und baut das `.deb`; bei einem Tag `v…` wird es als Release veröffentlicht.
 
-## Testanleitung für COSMIC (Wayland)
+## Testanleitung für TUXEDO OS / KDE Plasma (Wayland)
 
 1. Installieren: `sudo apt install ./eisscholle_0.1.0-1_amd64.deb`
    (restic und die übrigen Helfer sind nur empfohlen; fehlen sie, bietet die Eisscholle die Installation unter *Einstellungen* an.)
@@ -60,28 +61,25 @@ und baut das `.deb`; bei einem Tag `v…` wird es als Release veröffentlicht.
 3. `eisscholle pruefen` – zeigt, was gefunden wurde und wo.
 4. Programm „Eisscholle" starten (Anwendungsmenü). Unter *Einstellungen* fehlende Pakete installieren (Polkit-Abfrage).
 5. Externe Platte anstecken: Benachrichtigung „Als Sicherung verwenden?" → *Einrichten*. **Wiederherstellungsschlüssel notieren.**
-6. *Übersicht* → „Jetzt sichern". Danach *Zeitleiste* → „Datei wählen …" → eine Datei aussuchen.
+6. *Übersicht* → „Jetzt sichern". Danach in Dolphin Rechtsklick auf eine Datei → „Eisscholle" → „Frühere Versionen anzeigen".
 7. *Wiederherstellen*: Platte wählen, Schlüssel eingeben, Ziel ist immer ein **neuer** Ordner `~/Wiederhergestellt-<Datum>`.
 8. *Problemreport*: Bereiche wählen, Vorschau lesen (geschwärzt), speichern. Es wird nichts gesendet.
-9. Wayland-Probe: `env -u DISPLAY eisscholle-cosmic` muss starten.
+9. Wayland-Probe: `env -u DISPLAY eisscholle-kde` muss starten.
 
-## COSMIC-Oberfläche
+## KDE-Oberfläche
 
-`eisscholle-cosmic` ist eine COSMIC-App auf Basis von
-[libcosmic](https://github.com/pop-os/libcosmic), der Bibliothek des
-COSMIC-Desktops von System76. Sie übernimmt Kopfleiste, Seitenleiste,
-hell/dunkel, Akzentfarbe und Abstände aus den COSMIC-Einstellungen und läuft
-auch unter anderen Wayland-Desktops (dann mit dem COSMIC-Standardthema). Die
-Datei für die Zeitleiste kommt aus dem Dateidialog des Desktops (XDG-Portal)
-oder als Startargument `eisscholle-cosmic --datei <Pfad>`.
+`eisscholle-kde` ist eine native KDE-App: Qt 6, QML und
+[Kirigami](https://develop.kde.org/frameworks/kirigami/) mit FormCard, angebunden
+über [cxx-qt](https://github.com/KDAB/cxx-qt). Sie folgt dem Plasma-Farbschema
+und nutzt den Dateidialog von Plasma. Ziel ist **TUXEDO OS** mit KDE Plasma 6;
+andere Systeme mit Plasma 6 und KDE Frameworks 6 gehen genauso.
 
-* libcosmic kommt per Git mit fester Revision (`crates/gui-cosmic/Cargo.toml`)
-  und braucht Rust 1.93 oder neuer.
-* Zum Bauen unter Debian/Ubuntu zusätzlich:
-  `sudo apt install libxkbcommon-dev libwayland-dev libexpat1-dev libfontconfig-dev`
-* Die frühere KDE/Qt-Oberfläche, das Dolphin-Menü und der Starter
-  `eisscholle-start` sind entfallen. Das Startmenü startet direkt
-  `eisscholle-cosmic`.
+* Zum Bauen zusätzlich:
+  `sudo apt install qt6-base-dev qt6-declarative-dev qt6-svg-dev qt6-wayland-dev libkf6coreaddons-dev libkf6i18n-dev libkf6iconthemes-dev`
+* Zur Laufzeit: `qml6-module-org-kde-kirigami`, `qml6-module-org-kde-kirigamiaddons-formcard`,
+  `qml6-module-qtquick-dialogs` (das `.deb` zieht sie mit).
+* Frühere Fassungen: in Dolphin Rechtsklick auf eine Datei → „Eisscholle" →
+  „Frühere Versionen anzeigen", oder in der Zeitleiste „Datei wählen".
 
 ## Webseite
 

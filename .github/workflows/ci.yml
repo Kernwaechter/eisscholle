@@ -2,7 +2,7 @@
 #
 # Automatische Prüfung und Paketbau der Eisscholle.
 #
-# Gebaut wird in einem Debian-Testing-Container, passend zu aktuellen Debian-/COSMIC-Systemen.
+# Gebaut wird in einem Debian-Testing-Container, passend zu aktuellen Plasma-6-Systemen wie TUXEDO OS.
 # (Debian Testing). So fällt früh auf, wenn eine neue Bibliotheksversion etwas
 # bricht, und das .deb passt zu den Bibliotheken des Zielsystems.
 name: CI
@@ -28,7 +28,8 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             ca-certificates curl git build-essential pkg-config \
-            libxkbcommon-dev libwayland-dev libexpat1-dev libfontconfig-dev \
+            qt6-base-dev qt6-declarative-dev qt6-svg-dev qt6-wayland-dev \
+            libkf6coreaddons-dev libkf6i18n-dev libkf6iconthemes-dev \
             bzip2 dbus gnome-keyring udisks2 lintian
 
       # restic ist aus Debian Testing gefallen (Stand Dezember 2026, „no installation
@@ -63,23 +64,13 @@ jobs:
       - name: Tests (mit echtem Bus und Schlüsselbund)
         run: scripts/integrationstest.sh
 
-      # libcosmic bringt über winit und die Zwischenablage immer etwas X11-Code als
-      # Rückfall mit (nur Rust, nichts davon wird unter Wayland geladen). Entscheidend
-      # ist, dass das X11-Fensterbackend von libcosmic aus bleibt.
-      - name: Wayland-only prüfen (libcosmic ohne X11-Backend)
-        run: |
-          if cargo tree -p eisscholle-gui-cosmic -e features -i libcosmic | grep -F 'libcosmic feature "x11"'; then
-            echo "libcosmic mit X11-Backend gebaut, die Oberfläche soll nur Wayland nutzen."
-            exit 1
-          fi
-
       - name: Release bauen
         run: cargo build --release --workspace
 
       - name: Debian-Paket bauen
         run: |
           cargo install cargo-deb --locked
-          cargo deb -p eisscholle-gui-cosmic --no-build
+          cargo deb -p eisscholle-gui-kde --no-build
 
       - name: Paket prüfen (Fehler brechen ab, Warnungen nicht)
         run: lintian --fail-on error target/debian/*.deb

@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Dolphin-Rechtsklickmenü: „Frühere Versionen (Eisscholle)".
+# Installationsort: /usr/share/kio/servicemenus/ (Plasma 6). Reine Textdatei, kein
+# Qt-Plugin nötig; sie startet nur die Eisscholle mit der gewählten Datei.
+[Desktop Entry]
+Type=Service
+MimeType=all/allfiles;
+Actions=eisscholleVersionen;
+X-KDE-Submenu=Eisscholle
+
+[Desktop Action eisscholleVersionen]
+Name=Frühere Versionen anzeigen
+Name[de]=Frühere Versionen anzeigen
+Icon=document-open-recent
+Exec=eisscholle-kde --datei %f

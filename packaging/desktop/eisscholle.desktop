@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Eintrag im Startmenü. StartupWMClass entspricht der Fenster-Kennung `eisscholle`
-# (Wayland-Anwendungskennung), damit COSMIC Fenster und Starter zusammenführt.
+# (Wayland-Anwendungskennung), damit Plasma Fenster und Starter zusammenführt.
 [Desktop Entry]
 Type=Application
 Name=Eisscholle
 GenericName=Sicherung mit früheren Versionen
 Comment=Sichert dein Zuhause und holt frühere Fassungen von Dateien zurück
-Exec=eisscholle-cosmic
+Exec=eisscholle-kde
 Icon=eisscholle
 Terminal=false
-Categories=System;Utility;Archiving;
+Categories=System;Utility;Archiving;Qt;KDE;
 StartupWMClass=eisscholle
 Keywords=Backup;Sicherung;Versionen;Time Machine;

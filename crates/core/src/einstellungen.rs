@@ -135,7 +135,7 @@ mod tests {
     }
 
     /// Dateien älterer Versionen mit dem entfallenen Feld `oberflaeche`
-    /// (Wahl zwischen KDE und iced/COSMIC) werden weiter gelesen.
+    /// (frühere Wahl der Oberfläche) werden weiter gelesen.
     #[test]
     fn altes_feld_oberflaeche_wird_ignoriert() {
         let pfad = temp("alt").join("e.json");

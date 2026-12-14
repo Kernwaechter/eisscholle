@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Datenträgererkennung über udisks2 (System-Bus).
 //!
-//! udisks2 ist der Dienst, den auch COSMIC zum Ein- und Aushängen von USB-Platten
+//! udisks2 ist der Dienst, den Plasma selbst zum Ein- und Aushängen von USB-Platten
 //! benutzt. Wir **lesen** nur, was er über Laufwerke weiß; wir hängen nichts ein
 //! und formatieren nichts. Das Einhängen übernimmt wie gewohnt der Desktop.
 //!

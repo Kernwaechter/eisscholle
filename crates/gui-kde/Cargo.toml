@@ -1,0 +1,76 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[package]
+name = "eisscholle-gui-kde"
+description = "Oberfläche der Eisscholle für KDE Plasma (Qt6/QML/Kirigami über cxx-qt)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "eisscholle-kde"
+path = "src/main.rs"
+
+[dependencies]
+cxx = "1.0"
+cxx-qt = "0.10"
+cxx-qt-lib = { version = "0.10", features = ["qt_full"] }
+eisscholle-core = { path = "../core" }
+zbus = "5"
+
+[build-dependencies]
+cc = "1"
+cxx-qt-build = { version = "0.10", features = ["link_qt_object_files"] }
+
+[lints.rust]
+missing_docs = "warn"
+# cxx-qt erzeugt intern FFI-Brückencode; in eigenem Code wird kein `unsafe` verwendet.
+unsafe_code = "allow"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# ----------------------------------------------------------------------------
+# Debian-Paket `eisscholle` (gebaut mit `cargo deb -p eisscholle-gui-kde`).
+# Zielsystem: TUXEDO OS und andere Systeme mit KDE Plasma 6 (Wayland).
+# Es enthält alle Programme des Projekts: Kommandozeile, Dienst, Tray-Symbol
+# und KDE-Oberfläche. Vorher muss `cargo build --release --workspace` gelaufen sein.
+# ----------------------------------------------------------------------------
+[package.metadata.deb]
+name = "eisscholle"
+maintainer = "Eisscholle Community <eisscholle@example.invalid>"
+copyright = "Eisscholle-Mitwirkende, GPL-3.0-or-later"
+license-file = ["../../packaging/debian/copyright", "0"]
+changelog = "../../packaging/debian/changelog"
+extended-description = """\
+Eisscholle sichert dein Zuhause in der Art von Time Machine, als App für KDE \
+Plasma: Platte einstecken, einmal einrichten, fertig. Frühere Fassungen einzelner \
+Dateien holst du über Dolphin oder die Zeitleiste als Kopie zurück. Die Sicherung \
+läuft ohne Root und greift nicht ins System ein; das Passwort liegt in KWallet. \
+Die Sicherung selbst übernimmt restic."""
+section = "utils"
+priority = "optional"
+# Kirigami und FormCard lädt die Oberfläche als QML-Module; `$auto` erkennt sie nicht.
+depends = "$auto, qml6-module-org-kde-kirigami, qml6-module-org-kde-kirigamiaddons-formcard, qml6-module-qtquick-dialogs"
+# restic, udisks2 und der Schlüsselbund sind bewusst nur empfohlen: Das Paket lässt sich
+# auch ohne sie installieren, und die Oberfläche installiert Fehlendes auf Wunsch nach.
+recommends = "restic, udisks2, kwallet6 | gnome-keyring, packagekit, qml6-module-org-kde-desktop"
+maintainer-scripts = "../../packaging/debian"
+assets = [
+    ["target/release/eisscholle", "usr/bin/", "755"],
+    ["target/release/eisscholle-daemon", "usr/bin/", "755"],
+    ["target/release/eisscholle-tray", "usr/bin/", "755"],
+    ["target/release/eisscholle-kde", "usr/bin/", "755"],
+    ["../../packaging/systemd/eisscholle-daemon.service", "usr/lib/systemd/user/", "644"],
+    ["../../packaging/systemd/eisscholle-sichern.service", "usr/lib/systemd/user/", "644"],
+    ["../../packaging/systemd/eisscholle-sichern.timer", "usr/lib/systemd/user/", "644"],
+    ["../../packaging/dbus/org.eisscholle.Daemon1.service", "usr/share/dbus-1/services/", "644"],
+    ["../../packaging/desktop/eisscholle.desktop", "usr/share/applications/", "644"],
+    ["../../packaging/dolphin/eisscholle-versionen.desktop", "usr/share/kio/servicemenus/", "644"],
+    ["../../packaging/appdata/org.eisscholle.Eisscholle.metainfo.xml", "usr/share/metainfo/", "644"],
+    ["../../packaging/icons/eisscholle.svg", "usr/share/icons/hicolor/scalable/apps/", "644"],
+    ["../../README.md", "usr/share/doc/eisscholle/", "644"],
+    ["../../website/index.html", "usr/share/doc/eisscholle/website/", "644"],
+]

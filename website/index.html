@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Eisscholle – Backup für COSMIC, das einfach mitläuft</title>
-<meta name="description" content="Eisscholle: Platte anstecken, „Als Sicherung verwenden?“ bestätigen, fertig. Frühere Versionen per Zeitleiste, Umzug auf neue Geräte, lokaler Problemreport. Frei, Rust, Wayland, GPL-3.0-or-later.">
+<title>Eisscholle – Backup für KDE Plasma, das einfach mitläuft</title>
+<meta name="description" content="Eisscholle: Platte anstecken, „Als Sicherung verwenden?“ bestätigen, fertig. Frühere Versionen in Dolphin, Umzug auf neue Geräte, lokaler Problemreport. Frei, Rust, Wayland, GPL-3.0-or-later.">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath d='M4 22l6-12 9-4 11 7-2 11-12 4z' fill='%231B6A9A'/%3E%3Cpath d='M10 10l9-4 4 12-13 4z' fill='%23fff' opacity='.35'/%3E%3C/svg%3E">
 <style>
@@ -91,7 +91,7 @@ h2{font-size:clamp(1.8rem,3.6vw,2.7rem);letter-spacing:-.02em;line-height:1.12;m
 .schritt p{color:var(--leise);font-size:.97rem}
 @media (max-width:780px){.ablauf{grid-template-columns:1fr;gap:34px}.schritt::after{display:none}}
 
-/* Fenster-Attrappe: vereinfachte Darstellung der Eisscholle (helle Farben). */
+/* Fenster-Attrappe im Breeze-Stil (KDE Plasma): Farben und Formen nach dem hellen Breeze-Design. */
 .fenster{border-radius:7px 7px 4px 4px;overflow:hidden;border:1px solid #bdc3c7;background:#eff0f1;color:#232629;box-shadow:0 40px 80px -24px rgba(0,0,0,.65),0 0 0 1px rgba(0,0,0,.12);font-size:.86rem}
 .fenster .leiste{display:flex;align-items:center;gap:8px;padding:0 6px 0 12px;height:34px;background:linear-gradient(#e6e8ea,#dcdfe1);border-bottom:1px solid #bdc3c7;color:#31363b}
 .fenster .leiste .ico{width:16px;height:16px;flex:none}
@@ -170,7 +170,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--text)}
     <nav class="links" aria-label="Hauptmenü">
       <a href="#kann">Was sie kann</a>
       <a href="#ablauf">So läuft’s</a>
-      <a href="#zeitleiste">Zeitleiste</a>
+      <a href="#dolphin">Dolphin</a>
       <a href="#privat">Datenschutz</a>
       <a href="#install">Installieren</a>
     </nav>
@@ -183,9 +183,9 @@ footer a{text-decoration:none}footer a:hover{color:var(--text)}
 <div class="hero">
   <div class="wrap">
     <div>
-      <span class="plakette"><i></i> Frühe Version 0.1 · für COSMIC</span>
+      <span class="plakette"><i></i> Frühe Version 0.1 · für KDE Plasma</span>
       <h1>Backup, das <em>einfach mitläuft.</em></h1>
-      <p class="lead">Platte anstecken, einmal bestätigen, fertig. Eisscholle sichert dein Zuhause im Hintergrund, zeigt dir in der Zeitleiste frühere Versionen jeder Datei und holt alles auf ein neues Gerät zurück. Ohne Root, ohne Eingriff ins System.</p>
+      <p class="lead">Platte anstecken, einmal bestätigen, fertig. Eisscholle sichert dein Zuhause im Hintergrund, zeigt dir in Dolphin frühere Versionen jeder Datei und holt alles auf ein neues Gerät zurück. Ohne Root, ohne Eingriff ins System.</p>
       <div class="aktionen">
         <a class="knopf voll" href="#install">.deb herunterladen</a>
         <a class="knopf rand" href="#ablauf">Wie funktioniert das?</a>
@@ -244,9 +244,9 @@ footer a{text-decoration:none}footer a:hover{color:var(--text)}
     <p class="einl">Die Eisscholle greift nicht ins System ein. Sie läuft als normaler Benutzerdienst und macht das, was man von einem guten Backup erwartet: still im Hintergrund arbeiten, bis man es braucht.</p>
     <div class="karten">
       <article class="karte"><div class="sym"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg></div><h3>Platte anstecken genügt</h3><p>Die Eisscholle erkennt eine neue USB-Platte und fragt, ob sie als Sicherung dienen soll. Eine Bestätigung, dann läuft es stündlich.</p></article>
-      <article class="karte"><div class="sym"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Frühere Versionen</h3><p>Datei in der Zeitleiste wählen, und du blätterst durch die Geschichte einer Datei. Die gewünschte Fassung kommt als Kopie daneben, nie als Überschreiben.</p></article>
-      <article class="karte"><div class="sym"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V8a5 5 0 0110 0v3"/></svg></div><h3>Verschlüsselt</h3><p>Alles auf der Platte ist verschlüsselt. Den Schlüssel verwahrt dein Schlüsselbund, und du bekommst ihn einmal zum Notieren.</p></article>
-      <article class="karte"><div class="sym"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="14" height="10" rx="2"/><rect x="8" y="10" width="14" height="10" rx="2"/></svg></div><h3>Umzug aufs neue Gerät</h3><p>Platte anschließen, Schlüssel eingeben, zurückholen. Dein Zuhause, deine COSMIC-Einstellungen und die Liste deiner Programme kommen mit.</p></article>
+      <article class="karte"><div class="sym"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Frühere Versionen</h3><p>Rechtsklick in Dolphin, „Frühere Versionen“, und du blätterst durch die Geschichte einer Datei. Die gewünschte Fassung kommt als Kopie daneben, nie als Überschreiben.</p></article>
+      <article class="karte"><div class="sym"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V8a5 5 0 0110 0v3"/></svg></div><h3>Verschlüsselt</h3><p>Alles auf der Platte ist verschlüsselt. Den Schlüssel verwahrt dein Schlüsselbund (KWallet), und du bekommst ihn einmal zum Notieren.</p></article>
+      <article class="karte"><div class="sym"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="14" height="10" rx="2"/><rect x="8" y="10" width="14" height="10" rx="2"/></svg></div><h3>Umzug aufs neue Gerät</h3><p>Platte anschließen, Schlüssel eingeben, zurückholen. Dein Zuhause, deine Plasma-Einstellungen und die Liste deiner Programme kommen mit.</p></article>
       <article class="karte"><div class="sym"><svg viewBox="0 0 24 24"><path d="M12 3l9 16H3z"/><path d="M12 10v4m0 3h.01"/></svg></div><h3>Lokaler Problemreport</h3><p>Wenn etwas hakt, stellst du einen Bericht zusammen, der nur auf deinem Rechner bleibt. Du wählst den Inhalt und liest ihn vor dem Speichern.</p></article>
       <article class="karte"><div class="sym"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 6.6L21 10l-5 4.4L17.5 21 12 17.6 6.5 21 8 14.4 3 10l6.6-1.4z"/></svg></div><h3>Fügt sich ein</h3><p>Die Oberfläche folgt dem Systemdesign, hell oder dunkel, und läuft ohne X11 unter reinem Wayland. Die Kommandozeile bleibt für alle, die sie mögen.</p></article>
     </div>
@@ -281,17 +281,17 @@ footer a{text-decoration:none}footer a:hover{color:var(--text)}
         </div>
       </div>
     </div>
-    <p class="klein" style="text-align:center;margin-top:14px">Vereinfachte Illustration. Die App folgt dem Thema deines COSMIC-Desktops (hell/dunkel, Akzentfarbe) und sieht deshalb etwas anders aus.</p>
+    <p class="klein" style="text-align:center;margin-top:14px">Illustration im Breeze-Stil von KDE Plasma. Die echte Oberfläche ist eine native KDE-App (Kirigami) und folgt deinem Plasma-Farbschema.</p>
   </div>
 </section>
 
-<!-- ================= ZEITLEISTE ================= -->
-<section id="zeitleiste">
+<!-- ================= DOLPHIN ================= -->
+<section id="dolphin">
   <div class="wrap geteilt">
     <div>
-      <span class="ueber">Zeitleiste</span>
+      <span class="ueber">Dolphin</span>
       <h2>Die Datei von gestern. Mit einem Klick.</h2>
-      <p class="einl">Aus Versehen überschrieben oder gelöscht? Zeitleiste öffnen, „Datei wählen …“, Fassung auswählen.</p>
+      <p class="einl">Aus Versehen überschrieben oder gelöscht? Rechtsklick auf die Datei, „Frühere Versionen“, Fassung auswählen.</p>
       <ul class="liste">
         <li><span><b>Nie destruktiv.</b> Die alte Fassung wird als Kopie neben das Original gelegt, dein aktueller Stand bleibt unberührt.</span></li>
         <li><span><b>Mit Datum.</b> Du siehst jede gesicherte Fassung mit Zeitpunkt und Größe.</span></li>
@@ -300,7 +300,7 @@ footer a{text-decoration:none}footer a:hover{color:var(--text)}
     </div>
     <div aria-hidden="true">
       <div class="datei"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#7cc4e8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l4 4v16H6z"/><path d="M14 2v4h4"/></svg>Steuererklärung.ods</div>
-      <div class="menue"><div class="an">❄ Datei wählen …</div><hr><div>06.12.2026 10:15</div><div>05.12.2026 18:40</div><hr><div>Als Kopie zurückholen</div></div>
+      <div class="menue"><div>Öffnen</div><div>Umbenennen</div><hr><div class="an">❄ Frühere Versionen</div><hr><div>Eigenschaften</div></div>
     </div>
   </div>
 </section>
@@ -326,19 +326,19 @@ footer a{text-decoration:none}footer a:hover{color:var(--text)}
     </div>
     <div class="code" id="befehl"><button type="button" id="kopieren">Kopieren</button><span class="p">$</span> sudo apt install ./eisscholle_0.1.0-1_amd64.deb<br><span class="p">$</span> eisscholle pruefen</div>
     <div class="tabelle">
-      <div><b>System</b><span>Debian &amp; Ubuntu (COSMIC, Wayland)</span></div>
-      <div><b>Desktop</b><span>COSMIC unter Wayland, kein X11 nötig</span></div>
+      <div><b>System</b><span>Debian &amp; Ubuntu (KDE Plasma, Wayland)</span></div>
+      <div><b>Desktop</b><span>KDE Plasma unter Wayland, kein X11 nötig</span></div>
       <div><b>Technik</b><span>Rust, restic, systemd-Benutzerdienst</span></div>
       <div><b>Lizenz</b><span>GPL-3.0-or-later, Quelltext offen</span></div>
     </div>
-    <p class="ehrlich"><b>Ehrlich gesagt:</b> Das ist Version 0.1, ein junges Community-Projekt. Es ist getestet, aber noch nicht auf viel Hardware. Mach bitte weiterhin eine zweite Sicherung wichtiger Daten, bis du ihr vertraust. Die Oberfläche ist eine COSMIC-App (libcosmic).</p>
+    <p class="ehrlich"><b>Ehrlich gesagt:</b> Das ist Version 0.1, ein junges Community-Projekt. Es ist getestet, aber noch nicht auf viel Hardware. Mach bitte weiterhin eine zweite Sicherung wichtiger Daten, bis du ihr vertraust. Getestet wird vor allem auf TUXEDO OS mit KDE Plasma 6.</p>
   </div>
 </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <div><b style="color:var(--text)">Eisscholle</b> · ein freies Community-Projekt für COSMIC · Teil der <a href="https://rust-werkstatt.de" style="text-decoration:underline">Rust-Werkstatt</a></div>
+    <div><b style="color:var(--text)">Eisscholle</b> · ein freies Community-Projekt für KDE Plasma · Teil der <a href="https://rust-werkstatt.de" style="text-decoration:underline">Rust-Werkstatt</a></div>
     <nav aria-label="Rechtliches">
       <a href="https://rust-werkstatt.de/impressum">Impressum</a>
       <a href="https://rust-werkstatt.de/datenschutz">Datenschutz</a>

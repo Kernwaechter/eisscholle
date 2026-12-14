@@ -61,7 +61,7 @@ trait Benachrichtigungen {
 ///
 /// `bekannt` merkt sich, was schon gesehen wurde. Verschwindet ein Datenträger,
 /// wird er vergessen, damit erneutes Einstecken wieder zählt. Nur **eingehängte**
-/// Datenträger zählen: So wird der Moment erfasst, in dem der Desktop die Platte
+/// Datenträger zählen: So wird der Moment erfasst, in dem Plasma die Platte
 /// einhängt, nicht schon das bloße Erscheinen.
 pub fn neu_eingehaengt(bekannt: &mut HashSet<String>, jetzt: &[Datentraeger]) -> Vec<Datentraeger> {
     let eingehaengt: Vec<&Datentraeger> = jetzt
@@ -123,7 +123,7 @@ fn frage_stellen(platte: Datentraeger) {
         match args.action_key().as_str() {
             "einrichten" => {
                 // Die Oberfläche zeigt den Wiederherstellungsschlüssel.
-                let _ = Command::new("eisscholle-cosmic").spawn();
+                let _ = Command::new("eisscholle-kde").spawn();
             }
             "nie" => nicht_mehr_fragen(&platte.uuid),
             _ => {}
