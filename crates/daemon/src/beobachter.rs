@@ -123,7 +123,7 @@ fn frage_stellen(platte: Datentraeger) {
         match args.action_key().as_str() {
             "einrichten" => {
                 // Die Oberfläche zeigt den Wiederherstellungsschlüssel.
-                let _ = Command::new("eisscholle-kde").spawn();
+                let _ = Command::new("eisscholle-iced").spawn();
             }
             "nie" => nicht_mehr_fragen(&platte.uuid),
             _ => {}

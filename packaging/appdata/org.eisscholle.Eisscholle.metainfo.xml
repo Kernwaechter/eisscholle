@@ -19,7 +19,7 @@
   <launchable type="desktop-id">eisscholle.desktop</launchable>
   <url type="homepage">https://eisscholle.rust-werkstatt.de</url>
   <provides>
-    <binary>eisscholle-kde</binary>
+    <binary>eisscholle-iced</binary>
   </provides>
   <categories>
     <category>System</category>

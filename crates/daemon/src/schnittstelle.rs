@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Die D-Bus-Schnittstelle des Dienstes.
 //!
-//! **Warum D-Bus?** Die KDE-Oberfläche, das Tray-Symbol und die
+//! **Warum D-Bus?** Die Oberfläche, das Tray-Symbol und die
 //! Dolphin-Verknüpfung sollen dasselbe sehen und auslösen können, ohne die Logik
 //! doppelt zu bauen. D-Bus ist auf jedem Plasma-Desktop vorhanden, braucht keine
 //! Rechte und ist für Qt wie für Rust gleich gut nutzbar.

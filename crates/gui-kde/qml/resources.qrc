@@ -1,5 +1,0 @@
-<RCC>
-    <qresource prefix="/icons">
-        <file alias="eisscholle.svg">../../../packaging/icons/eisscholle.svg</file>
-    </qresource>
-</RCC>

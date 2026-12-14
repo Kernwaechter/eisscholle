@@ -28,8 +28,6 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             ca-certificates curl git build-essential pkg-config \
-            qt6-base-dev qt6-declarative-dev qt6-svg-dev qt6-wayland-dev \
-            libkf6coreaddons-dev libkf6i18n-dev libkf6iconthemes-dev \
             bzip2 dbus gnome-keyring udisks2 lintian
 
       # restic ist aus Debian Testing gefallen (Stand Dezember 2026, „no installation
@@ -64,13 +62,20 @@ jobs:
       - name: Tests (mit echtem Bus und Schlüsselbund)
         run: scripts/integrationstest.sh
 
+      - name: Wayland-only prüfen (kein X11-Fenstersystem im Abhängigkeitsbaum)
+        run: |
+          if cargo tree -p eisscholle-gui-iced -e normal | grep -Ei 'x11|xcb|xlib'; then
+            echo "X11-Abhängigkeit gefunden, die Oberfläche soll nur Wayland nutzen."
+            exit 1
+          fi
+
       - name: Release bauen
         run: cargo build --release --workspace
 
       - name: Debian-Paket bauen
         run: |
           cargo install cargo-deb --locked
-          cargo deb -p eisscholle-gui-kde --no-build
+          cargo deb -p eisscholle-gui-iced --no-build
 
       - name: Paket prüfen (Fehler brechen ab, Warnungen nicht)
         run: lintian --fail-on error target/debian/*.deb

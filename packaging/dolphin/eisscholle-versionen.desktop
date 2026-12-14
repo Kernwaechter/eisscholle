@@ -12,4 +12,4 @@ X-KDE-Submenu=Eisscholle
 Name=Frühere Versionen anzeigen
 Name[de]=Frühere Versionen anzeigen
 Icon=document-open-recent
-Exec=eisscholle-kde --datei %f
+Exec=eisscholle-iced --datei %f

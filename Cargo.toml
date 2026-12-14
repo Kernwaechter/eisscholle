@@ -3,7 +3,7 @@
 # Eisscholle: Cargo-Workspace
 #
 # Warum ein Workspace? Kern, Kommandozeile, Hintergrunddienst und die
-# KDE-Oberfläche teilen sich dieselbe Logik. Alles Wichtige
+# Oberfläche (iced) teilen sich dieselbe Logik. Alles Wichtige
 # liegt in `eisscholle-core`; die anderen Crates sind dünne Hüllen darum.
 # So kann später jemand aus der Community ein weiteres Frontend bauen, ohne den
 # Kern anzufassen.
@@ -14,7 +14,7 @@ members = [
     "crates/core",
     "crates/cli",
     "crates/daemon",
-    "crates/gui-kde",
+    "crates/gui-iced",
 ]
 
 # Gemeinsame Paketdaten: einmal hier pflegen, alle Crates erben sie.

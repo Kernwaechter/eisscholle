@@ -18,7 +18,7 @@ Oberfläche) ist geplant und folgt in dieser Reihenfolge:
 1. UI-Design der Seiten (steht)
 2. Kern und Kommandozeile
 3. Hintergrunddienst mit D-Bus
-4. Oberfläche für KDE Plasma (Qt6/QML/Kirigami)
+4. Oberfläche in iced (reines Rust, nur Wayland)
 5. Dolphin-Menü „Frühere Versionen"
 6. `.deb`-Pakete und CI
 
@@ -29,7 +29,7 @@ Oberfläche) ist geplant und folgt in dieser Reihenfolge:
 | `crates/core` | Kernlogik, ohne Fenster |
 | `crates/cli` | Kommandozeile `eisscholle` und Tray-Symbol `eisscholle-tray` |
 | `crates/daemon` | Hintergrunddienst (Platzhalter) |
-| `crates/gui-kde` | Oberfläche für KDE Plasma (`eisscholle-kde`) |
+| `crates/gui-iced` | Oberfläche in iced (`eisscholle-iced`) |
 
 ## Bauen und testen
 
@@ -47,7 +47,7 @@ cargo fmt --all -- --check                       # Formatierung
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace                           # schnelle Tests
 scripts/integrationstest.sh                      # inkl. D-Bus und Schlüsselbund
-cargo build --release --workspace && cargo deb -p eisscholle-gui-kde --no-build
+cargo build --release --workspace && cargo deb -p eisscholle-gui-iced --no-build
 ```
 
 Die CI (`.github/workflows/ci.yml`) macht dasselbe in einem Debian-Testing-Container
@@ -64,22 +64,18 @@ und baut das `.deb`; bei einem Tag `v…` wird es als Release veröffentlicht.
 6. *Übersicht* → „Jetzt sichern". Danach in Dolphin Rechtsklick auf eine Datei → „Eisscholle" → „Frühere Versionen anzeigen".
 7. *Wiederherstellen*: Platte wählen, Schlüssel eingeben, Ziel ist immer ein **neuer** Ordner `~/Wiederhergestellt-<Datum>`.
 8. *Problemreport*: Bereiche wählen, Vorschau lesen (geschwärzt), speichern. Es wird nichts gesendet.
-9. Wayland-Probe: `env -u DISPLAY eisscholle-kde` muss starten.
+9. Wayland-Probe: `env -u DISPLAY eisscholle-iced` muss starten.
 
-## KDE-Oberfläche
+## Oberfläche
 
-`eisscholle-kde` ist eine native KDE-App: Qt 6, QML und
-[Kirigami](https://develop.kde.org/frameworks/kirigami/) mit FormCard, angebunden
-über [cxx-qt](https://github.com/KDAB/cxx-qt). Sie folgt dem Plasma-Farbschema
-und nutzt den Dateidialog von Plasma. Ziel ist **TUXEDO OS** mit KDE Plasma 6;
-andere Systeme mit Plasma 6 und KDE Frameworks 6 gehen genauso.
+`eisscholle-iced` ist in [iced](https://iced.rs) geschrieben, also reines Rust ohne Qt.
+Sie hat ein eigenes, helles Design (Karten, runde Ecken, Gletscher-Farben) und läuft
+nur unter Wayland. In KDE Plasma bindet sie sich über das Tray-Symbol
+(`eisscholle-tray`), das Dolphin-Menü und KWallet ein. Ziel ist **TUXEDO OS** mit
+KDE Plasma 6.
 
-* Zum Bauen zusätzlich:
-  `sudo apt install qt6-base-dev qt6-declarative-dev qt6-svg-dev qt6-wayland-dev libkf6coreaddons-dev libkf6i18n-dev libkf6iconthemes-dev`
-* Zur Laufzeit: `qml6-module-org-kde-kirigami`, `qml6-module-org-kde-kirigamiaddons-formcard`,
-  `qml6-module-qtquick-dialogs` (das `.deb` zieht sie mit).
 * Frühere Fassungen: in Dolphin Rechtsklick auf eine Datei → „Eisscholle" →
-  „Frühere Versionen anzeigen", oder in der Zeitleiste „Datei wählen".
+  „Frühere Versionen anzeigen".
 
 ## Webseite
 

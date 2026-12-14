@@ -218,7 +218,7 @@ fn ist_ausfuehrbar(pfad: &Path) -> bool {
 }
 
 fn oberflaeche_oeffnen() {
-    if let Some(pfad) = finde_programm("eisscholle-kde") {
+    if let Some(pfad) = finde_programm("eisscholle-iced") {
         let _ = Command::new(pfad).spawn();
     }
 }
