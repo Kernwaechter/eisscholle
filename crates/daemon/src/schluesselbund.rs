@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Ablage der Repository-Passwörter im Schlüsselbund des Nutzers.
 //!
-//! Nutzt die Secret-Service-Schnittstelle von freedesktop.org. In Plasma
-//! beantwortet sie KWallet, unter GNOME der GNOME-Schlüsselbund; wir müssen uns
-//! darum nicht kümmern. Das Passwort liegt also nie in einer Datei der Eisscholle.
+//! Nutzt die Secret-Service-Schnittstelle von freedesktop.org. Unter COSMIC
+//! beantwortet sie der GNOME-Schlüsselbund; wir müssen uns darum nicht kümmern. Das Passwort liegt also nie in einer Datei der Eisscholle.
 //!
 //! Ein Eintrag wird über zwei Merkmale gefunden: `anwendung = eisscholle` und
 //! `repository = <UUID des Datenträgers>`. So passt jeder Sicherungsdatenträger
@@ -76,7 +75,7 @@ mod tests {
     /// Ende-zu-Ende gegen einen echten Secret-Service im Benutzer-Bus.
     /// Nur auf Anforderung (`--ignored`, z. B. unter gnome-keyring).
     #[test]
-    #[ignore = "braucht einen Secret-Service (KWallet oder gnome-keyring) im Benutzer-Bus"]
+    #[ignore = "braucht einen Secret-Service (gnome-keyring) im Benutzer-Bus"]
     fn kreislauf_gegen_echten_schluesselbund() {
         let uuid = format!("test-{}", std::process::id());
         assert_eq!(lesen(&uuid).unwrap(), None);

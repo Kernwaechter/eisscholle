@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Die D-Bus-Schnittstelle des Dienstes.
 //!
-//! **Warum D-Bus?** Beide Oberflächen (COSMIC und KDE) sowie später die
-//! Dolphin-Verknüpfung sollen dasselbe sehen und auslösen können, ohne die Logik
-//! doppelt zu bauen. D-Bus ist auf jedem Plasma-Desktop vorhanden, braucht keine
-//! Rechte und ist für Qt wie für Rust gleich gut nutzbar.
+//! **Warum D-Bus?** Oberfläche, Tray-Symbol und Kommandozeile sollen dasselbe
+//! sehen und auslösen können, ohne die Logik doppelt zu bauen. D-Bus ist auf
+//! jedem COSMIC-Desktop vorhanden und braucht keine Rechte.
 //!
 //! Die Schnittstelle liegt im Benutzer-Bus („Session-Bus"), nicht im System-Bus:
 //! Der Dienst läuft als der Nutzer selbst und greift nicht ins System ein.

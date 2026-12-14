@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Seite „Zeitleiste": frühere Fassungen einer Datei ansehen und zurückholen.
 //!
-//! Aufgerufen wird sie meist aus dem Dateimanager („Frühere Versionen" im Rechtsklickmenü);
-//! dann kommt die Datei als Startargument `--datei <Pfad>` an. Zurückgeholt wird
+//! Die Datei wählt der Nutzer mit „Datei wählen …" im Dateidialog des Desktops
+//! (XDG-Portal, unter COSMIC der COSMIC-Dateidialog). Alternativ kommt sie als
+//! Startargument `--datei <Pfad>` an. Zurückgeholt wird
 //! **immer als Kopie neben das Original**. Das Original zu ersetzen ist eine
 //! Handlung, die man nicht rückgängig machen kann, und gehört nicht in den
 //! einfachen Weg; deshalb gibt es sie hier (noch) nicht.
@@ -14,7 +15,7 @@ use cosmic::widget::{self, button, settings, text};
 use cosmic::{Element, Task};
 use eisscholle_core::sicherung::Dateiversion;
 
-use crate::{dienst, stil};
+use crate::{dienst, portal, stil};
 
 /// Wo die Seite gerade steht.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -60,6 +61,17 @@ pub enum Nachricht {
     Geholt(Result<String, String>),
     /// „Ordner öffnen" wurde gedrückt.
     OrdnerOeffnen,
+    /// „Datei wählen …" wurde gedrückt.
+    DateiWaehlen,
+    /// Der Dateidialog ist zu: gewählte Datei, `None` bei Abbruch, oder Fehler.
+    DateiGewaehlt(Result<Option<PathBuf>, String>),
+}
+
+/// Öffnet den Dateidialog des Desktops und liefert die gewählte Datei.
+///
+/// Abbrechen ist kein Fehler, sondern `Ok(None)`.
+async fn datei_im_dialog_waehlen() -> Result<Option<PathBuf>, String> {
+    portal::datei_oeffnen("Datei für frühere Versionen wählen").await
 }
 
 impl Zustand {
@@ -143,6 +155,18 @@ impl Zustand {
                 self.phase = Phase::Holt;
                 aufgabe
             }
+            Nachricht::DateiWaehlen => {
+                Task::perform(datei_im_dialog_waehlen(), Nachricht::DateiGewaehlt)
+            }
+            Nachricht::DateiGewaehlt(Ok(Some(datei))) => {
+                *self = Self::fuer_datei(datei);
+                self.laden()
+            }
+            Nachricht::DateiGewaehlt(Ok(None)) => Task::none(),
+            Nachricht::DateiGewaehlt(Err(grund)) => {
+                self.phase = Phase::Fehler(grund);
+                Task::none()
+            }
             Nachricht::Geholt(Ok(pfad)) => {
                 self.phase = Phase::Geholt(PathBuf::from(pfad));
                 Task::none()
@@ -171,14 +195,22 @@ impl Zustand {
             |n| format!("Frühere Versionen von „{n}“"),
         );
         let pfad = self.datei.as_ref().map_or_else(
-            || {
-                "Wähle im Dateimanager per Rechtsklick eine Datei und „Frühere Versionen“."
-                    .to_string()
-            },
+            || "Wähle eine Datei, um ihre früheren Fassungen zu sehen.".to_string(),
             |d| d.display().to_string(),
         );
 
         let kopf = stil::seitenkopf(titel, pfad);
+        let waehlen = widget::row::with_capacity(1).push(
+            button::standard(if self.datei.is_some() {
+                "Andere Datei wählen …"
+            } else {
+                "Datei wählen …"
+            })
+            .on_press_maybe(
+                (!matches!(self.phase, Phase::Laedt | Phase::Holt))
+                    .then_some(Nachricht::DateiWaehlen),
+            ),
+        );
 
         let inhalt: Element<'_, Nachricht> = match &self.phase {
             Phase::Leer => stil::karte("Fassungen", stil::gedaempft("Noch keine Datei gewählt.")),
@@ -202,6 +234,7 @@ impl Zustand {
 
         stil::spalte()
             .push(kopf)
+            .push(waehlen)
             .push(inhalt)
             .spacing(cosmic::theme::spacing().space_l)
             .into()
@@ -347,5 +380,18 @@ mod tests {
             z.phase,
             Phase::Geholt(PathBuf::from("/home/a/b (Version).txt"))
         );
+    }
+
+    /// Eine im Dialog gewählte Datei ersetzt die alte und lädt neu; Abbruch ändert nichts.
+    #[test]
+    fn dateidialog_ergebnis() {
+        let mut z = Zustand::leer();
+        let _ = z.update(Nachricht::DateiGewaehlt(Ok(None)));
+        assert_eq!(z.phase, Phase::Leer);
+        let _ = z.update(Nachricht::DateiGewaehlt(Ok(Some("/home/a/neu.txt".into()))));
+        assert_eq!(z.datei, Some(PathBuf::from("/home/a/neu.txt")));
+        assert_eq!(z.phase, Phase::Laedt);
+        let _ = z.update(Nachricht::DateiGewaehlt(Err("kein Portal".into())));
+        assert_eq!(z.phase, Phase::Fehler("kein Portal".into()));
     }
 }

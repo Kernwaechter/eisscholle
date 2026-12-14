@@ -63,9 +63,10 @@ copyright = "Eisscholle-Mitwirkende, GPL-3.0-or-later"
 license-file = ["../../packaging/debian/copyright", "0"]
 changelog = "../../packaging/debian/changelog"
 extended-description = """\
-Eisscholle sichert dein Zuhause in der Art von Time Machine: Platte einstecken, \
+Eisscholle sichert dein Zuhause in der Art von Time Machine, als App für den \
+COSMIC-Desktop: Platte einstecken, \
 einmal einrichten, fertig. Frühere Fassungen einzelner Dateien holst du über \
-Dolphin als Kopie zurück. Die Sicherung läuft ohne Root und greift nicht ins \
+die Zeitleiste als Kopie zurück. Die Sicherung läuft ohne Root und greift nicht ins \
 System ein; das Passwort liegt im Schlüsselbund. Die Sicherung selbst übernimmt restic."""
 section = "utils"
 priority = "optional"
@@ -73,21 +74,18 @@ priority = "optional"
 depends = "$auto, libwayland-client0, libxkbcommon0, libvulkan1 | libgl1"
 # restic, udisks2 und ein Schlüsselbund sind bewusst nur empfohlen: Das Paket lässt sich
 # auch ohne sie installieren, und die Oberfläche installiert Fehlendes auf Wunsch nach.
-recommends = "restic, udisks2, kwallet6 | gnome-keyring, packagekit, mesa-vulkan-drivers | libgl1-mesa-dri, qml6-module-org-kde-kirigami, qml6-module-org-kde-kirigamiaddons-formcard, qml6-module-org-kde-desktop"
+recommends = "restic, udisks2, gnome-keyring, packagekit, xdg-desktop-portal, mesa-vulkan-drivers | libgl1-mesa-dri"
 maintainer-scripts = "../../packaging/debian"
 assets = [
     ["target/release/eisscholle", "usr/bin/", "755"],
     ["target/release/eisscholle-daemon", "usr/bin/", "755"],
-    ["target/release/eisscholle-start", "usr/bin/", "755"],
     ["target/release/eisscholle-tray", "usr/bin/", "755"],
     ["target/release/eisscholle-cosmic", "usr/bin/", "755"],
-    ["target/release/eisscholle-kde", "usr/bin/", "755"],
     ["../../packaging/systemd/eisscholle-daemon.service", "usr/lib/systemd/user/", "644"],
     ["../../packaging/systemd/eisscholle-sichern.service", "usr/lib/systemd/user/", "644"],
     ["../../packaging/systemd/eisscholle-sichern.timer", "usr/lib/systemd/user/", "644"],
     ["../../packaging/dbus/org.eisscholle.Daemon1.service", "usr/share/dbus-1/services/", "644"],
     ["../../packaging/desktop/eisscholle.desktop", "usr/share/applications/", "644"],
-    ["../../packaging/dolphin/eisscholle-versionen.desktop", "usr/share/kio/servicemenus/", "644"],
     ["../../packaging/appdata/org.eisscholle.Eisscholle.metainfo.xml", "usr/share/metainfo/", "644"],
     ["../../packaging/icons/eisscholle.svg", "usr/share/icons/hicolor/scalable/apps/", "644"],
     ["../../README.md", "usr/share/doc/eisscholle/", "644"],

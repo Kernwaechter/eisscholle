@@ -2,7 +2,7 @@
 #
 # Automatische Prüfung und Paketbau der Eisscholle.
 #
-# Gebaut wird in einem Debian-Testing-Container, passend zu aktuellen Debian-/Plasma-Systemen.
+# Gebaut wird in einem Debian-Testing-Container, passend zu aktuellen Debian-/COSMIC-Systemen.
 # (Debian Testing). So fällt früh auf, wenn eine neue Bibliotheksversion etwas
 # bricht, und das .deb passt zu den Bibliotheken des Zielsystems.
 name: CI
@@ -28,8 +28,6 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             ca-certificates curl git build-essential pkg-config \
-            qt6-base-dev qt6-declarative-dev qt6-svg-dev qt6-wayland-dev \
-            libkf6coreaddons-dev libkf6i18n-dev libkf6iconthemes-dev \
             libxkbcommon-dev libwayland-dev libexpat1-dev libfontconfig-dev \
             restic dbus gnome-keyring udisks2 lintian
       - uses: actions/checkout@v4

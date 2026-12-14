@@ -6,7 +6,7 @@
 //! einem Hinweis:
 //!
 //! 1. Gibt es die Plattenerkennung (`udisksctl`)?
-//! 2. Gibt es einen Schlüsselbund (KWallet oder GNOME-Schlüsselbund)?
+//! 2. Gibt es einen Schlüsselbund (GNOME-Schlüsselbund, wie ihn COSMIC nutzt)?
 //! 3. Gibt es das Sicherungsprogramm `restic`?
 //!
 //! **Warum so?** Die Eisscholle soll nicht ins System eingreifen. Fehlt etwas,
@@ -66,10 +66,8 @@ pub struct Pruefergebnis {
 
 /// Die festen Prüfpunkte der Eisscholle, in der Reihenfolge der Oberfläche.
 ///
-/// Zum Schlüsselbund: Plasma bringt mit `kwalletd6` einen Dienst mit, der die
-/// Schnittstelle „Secret Service" bereitstellt. Deshalb zählt dort auch ein
-/// GNOME-Schlüsselbund als Ersatz. Für den Installationshinweis nehmen wir das
-/// KDE-Paket, weil die Zielsysteme auf KDE Plasma laufen.
+/// Zum Schlüsselbund: COSMIC nutzt den GNOME-Schlüsselbund
+/// (`gnome-keyring-daemon`), der die Schnittstelle „Secret Service" bereitstellt.
 pub fn standard_pruefpunkte() -> Vec<Pruefpunkt> {
     vec![
         Pruefpunkt {
@@ -82,9 +80,9 @@ pub fn standard_pruefpunkte() -> Vec<Pruefpunkt> {
         Pruefpunkt {
             kennung: "schluesselbund",
             anzeigename: "Schlüsselbund",
-            programme: &["kwalletd6", "gnome-keyring-daemon"],
-            installationsbefehl: "sudo apt install kwallet6",
-            paket: "kwallet6",
+            programme: &["gnome-keyring-daemon"],
+            installationsbefehl: "sudo apt install gnome-keyring",
+            paket: "gnome-keyring",
         },
         Pruefpunkt {
             kennung: "sicherungsprogramm",
@@ -232,16 +230,16 @@ mod tests {
     #[test]
     fn nimmt_den_ersten_treffer_der_rangfolge() {
         let dir = neues_tempverzeichnis();
-        // Beide Alternativen des Schlüsselbunds vorhanden: KWallet steht vorn.
-        schreibe_programm(&dir, "gnome-keyring-daemon", true);
-        schreibe_programm(&dir, "kwalletd6", true);
-        let punkt = standard_pruefpunkte()
-            .into_iter()
-            .find(|p| p.kennung == "schluesselbund")
-            .expect("Prüfpunkt vorhanden");
+        // Zwei Alternativen vorhanden: die erste der Rangfolge gewinnt.
+        schreibe_programm(&dir, "zweitwahl", true);
+        schreibe_programm(&dir, "erstwahl", true);
+        let punkt = Pruefpunkt {
+            programme: &["erstwahl", "zweitwahl"],
+            ..standard_pruefpunkte().remove(0)
+        };
         let ergebnis = pruefe_punkt(&punkt, std::slice::from_ref(&dir));
         assert_eq!(ergebnis.status, Pruefstatus::InOrdnung);
-        assert_eq!(ergebnis.gefunden, Some(dir.join("kwalletd6")));
+        assert_eq!(ergebnis.gefunden, Some(dir.join("erstwahl")));
         fs::remove_dir_all(&dir).expect("aufräumen");
     }
 

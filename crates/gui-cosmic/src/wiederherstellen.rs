@@ -9,7 +9,7 @@
 //! 3. **Zurückholen** in einen **neuen Ordner** (`~/Wiederhergestellt-<Datum>`).
 //!
 //! **Warum ein neuer Ordner?** Die Eisscholle schreibt nie ins laufende Zuhause.
-//! Konfiguration, Plasma-Einstellungen und Dateien liegen danach unter dem neuen
+//! Konfiguration, COSMIC-Einstellungen und Dateien liegen danach unter dem neuen
 //! Ordner, und der Nutzer übernimmt, was er will. Die Liste der Programme liegt
 //! als Textdatei dabei, samt fertigem Installationsbefehl zum Kopieren.
 

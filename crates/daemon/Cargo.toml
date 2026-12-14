@@ -21,7 +21,7 @@ workspace = true
 version = "5"
 features = ["blocking-api"]
 
-# Schlüsselbund (Secret Service, in Plasma KWallet). oo7 ist reines Rust. Wir
+# Schlüsselbund (Secret Service, unter COSMIC der GNOME-Schlüsselbund). oo7 ist reines Rust. Wir
 # wählen die async-io-Laufzeit, damit sie zu zbus im Dienst passt (kein tokio).
 [dependencies.oo7]
 version = "0.7"

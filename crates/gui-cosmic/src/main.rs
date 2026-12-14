@@ -10,8 +10,8 @@
 //! * die Bausteine der COSMIC-Einstellungen (`settings::section`, Listen,
 //!   Schalter), dazu die Seite „Über" im Kontextbereich.
 //!
-//! Läuft auch außerhalb von COSMIC (z. B. unter KDE Plasma oder GNOME), dann mit
-//! dem Standardthema von COSMIC.
+//! Gedacht für den COSMIC-Desktop. Unter anderen Wayland-Desktops startet sie
+//! auch, dann mit dem Standardthema von COSMIC.
 //!
 //! **Aufbau (Elm-Muster, wie libcosmic/iced es vorsieht):**
 //! * [`Eisscholle`] hält den gesamten Zustand und setzt [`cosmic::Application`] um.
@@ -27,6 +27,7 @@
 
 mod dienst;
 mod einrichten;
+mod portal;
 mod problemreport;
 mod stil;
 mod symbole;
@@ -41,7 +42,6 @@ use cosmic::iced::{Alignment, Length, Limits, Size, clipboard};
 use cosmic::widget::{self, about::About, button, nav_bar, settings, text};
 use cosmic::{Application, ApplicationExt, Element, executor, theme};
 use eisscholle_core::autostart;
-use eisscholle_core::einstellungen::{self, Oberflaeche};
 use eisscholle_core::pruefung::{Pruefergebnis, Pruefstatus, pruefe_alle, suchpfade_aus_umgebung};
 
 use crate::symbole::Statusfarbe;
@@ -136,8 +136,6 @@ enum Nachricht {
     Zeitleiste(zeitleiste::Nachricht),
     /// Autostart beim Anmelden ein- oder ausschalten.
     AutostartUmschalten(bool),
-    /// Bevorzugte Oberfläche wählen (`auto`, `kde`, `cosmic`).
-    OberflaecheWaehlen(Oberflaeche),
     /// Den Bereich „Über Eisscholle" ein- oder ausblenden.
     UeberUmschalten,
     /// Einen Link aus „Über Eisscholle" im Browser öffnen.
@@ -174,9 +172,7 @@ struct Eisscholle {
     zeitleiste: zeitleiste::Zustand,
     /// Ist der XDG-Autostart aktiv?
     autostart: bool,
-    /// Bevorzugte Oberfläche beim Start über `eisscholle-start`.
-    oberflaeche: Oberflaeche,
-    /// Fehlermeldung beim Speichern von Autostart/Oberfläche.
+    /// Fehlermeldung beim Ändern des Autostarts.
     start_einstellung_fehler: Option<String>,
 }
 
@@ -191,14 +187,9 @@ impl Eisscholle {
     /// ausgeführt (schnell, damit nie eine leere Karte erscheint) und zusätzlich
     /// beim Dienst angefragt; kommt dessen Antwort, ersetzt sie das lokale Ergebnis.
     ///
-    /// Kommt eine Datei (aus dem Dateimanager), öffnet die Oberfläche gleich die
+    /// Kommt eine Datei (`--datei <Pfad>`), öffnet die Oberfläche gleich die
     /// Zeitleiste und fragt deren Fassungen ab.
     fn neu_mit_datei(core: Core, datei: Option<PathBuf>) -> (Self, Task<Nachricht>) {
-        let oberflaeche = einstellungen::standard_pfad()
-            .and_then(|p| einstellungen::laden(&p).ok())
-            .map(|e| e.oberflaeche)
-            .unwrap_or_default();
-
         let mut nav = nav_bar::Model::default();
         for seite in Seite::ALLE {
             nav.insert()
@@ -234,7 +225,6 @@ impl Eisscholle {
             uebersicht: uebersicht::Zustand::default(),
             zeitleiste: zeitleiste::Zustand::leer(),
             autostart: autostart::ist_aktiv(),
-            oberflaeche,
             start_einstellung_fehler: None,
         };
         let mut aufgaben = vec![
@@ -287,7 +277,7 @@ impl Eisscholle {
         }
     }
 
-    /// Einstellungen: Systemprüfung, Einrichtung sowie Start & Oberfläche.
+    /// Einstellungen: Systemprüfung, Einrichtung und Start.
     fn seite_einstellungen(&self) -> Element<'_, Nachricht> {
         stil::spalte()
             .push(stil::seitenkopf(
@@ -296,29 +286,19 @@ impl Eisscholle {
             ))
             .push(self.karte_systempruefung())
             .push(self.einrichtung.view().map(Nachricht::Einrichten))
-            .push(self.karte_start_und_oberflaeche())
+            .push(self.karte_start())
             .spacing(theme::spacing().space_l)
             .into()
     }
 
-    /// Karte „Start & Oberfläche": XDG-Autostart und Wahl der Oberfläche.
-    fn karte_start_und_oberflaeche(&self) -> Element<'_, Nachricht> {
-        let mut abschnitt = settings::section().title("Start & Oberfläche").add(
+    /// Karte „Start": XDG-Autostart des Tray-Symbols.
+    fn karte_start(&self) -> Element<'_, Nachricht> {
+        let abschnitt = settings::section().title("Start").add(
             settings::item::builder("Beim Anmelden automatisch starten")
+                .description("Zeigt den Stand der Sicherung im Statusbereich der COSMIC-Leiste.")
                 .toggler(self.autostart, Nachricht::AutostartUmschalten),
         );
-        for variante in Oberflaeche::ALLE {
-            abschnitt = abschnitt.add(settings::item::builder(variante.anzeigename()).radio(
-                variante,
-                Some(self.oberflaeche),
-                Nachricht::OberflaecheWaehlen,
-            ));
-        }
-
-        let mut spalte = stil::spalte().push(abschnitt).push(stil::gedaempft(
-            "Die bevorzugte Oberfläche gilt ab dem nächsten Start über das Menü oder den \
-             Dateimanager.",
-        ));
+        let mut spalte = stil::spalte().push(abschnitt);
         if let Some(fehler) = &self.start_einstellung_fehler {
             spalte = spalte.push(stil::warnung(fehler.as_str()));
         }
@@ -399,7 +379,7 @@ impl Application for Eisscholle {
     type Message = Nachricht;
 
     /// Anwendungskennung unter Wayland. Sie entspricht dem Startmenüeintrag
-    /// `eisscholle.desktop`, damit Dock und Fensterliste von COSMIC (und Plasma)
+    /// `eisscholle.desktop`, damit Dock und Fensterliste von COSMIC
     /// Fenster und Starter zusammenführen.
     const APP_ID: &'static str = "eisscholle";
 
@@ -523,24 +503,6 @@ impl Application for Eisscholle {
                         self.autostart = autostart::ist_aktiv();
                         self.start_einstellung_fehler =
                             Some(format!("Autostart konnte nicht geändert werden: {e}"));
-                    }
-                }
-                Task::none()
-            }
-            Nachricht::OberflaecheWaehlen(wahl) => {
-                if let Some(pfad) = einstellungen::standard_pfad() {
-                    let mut e = einstellungen::laden(&pfad).unwrap_or_default();
-                    e.oberflaeche = wahl;
-                    match einstellungen::speichern(&pfad, &e) {
-                        Ok(()) => {
-                            self.oberflaeche = wahl;
-                            self.start_einstellung_fehler = None;
-                        }
-                        Err(err) => {
-                            self.start_einstellung_fehler = Some(format!(
-                                "Einstellung konnte nicht gespeichert werden: {err}"
-                            ));
-                        }
                     }
                 }
                 Task::none()
@@ -707,7 +669,7 @@ mod tests {
         );
     }
 
-    /// Mit einer Datei aus Dolphin öffnet die Oberfläche gleich die Zeitleiste.
+    /// Mit einer Datei als Startargument öffnet die Oberfläche gleich die Zeitleiste.
     #[test]
     fn startdatei_oeffnet_die_zeitleiste() {
         let (app, _) = Eisscholle::neu_mit_datei(Core::default(), Some("/home/a/b.txt".into()));

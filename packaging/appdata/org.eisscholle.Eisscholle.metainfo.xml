@@ -5,7 +5,7 @@
   <metadata_license>FSFAP</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <name>Eisscholle</name>
-  <summary>Einfache Sicherung mit früheren Versionen für KDE Plasma und COSMIC</summary>
+  <summary>Einfache Sicherung mit früheren Versionen für COSMIC</summary>
   <description>
     <p>
       Eisscholle sichert dein persönliches Zuhause in der Art von Time Machine:
@@ -13,13 +13,13 @@
     </p>
     <p>
       Frühere Fassungen einzelner Dateien holst du bequem über die Zeitleiste
-      oder direkt aus dem Rechtsklickmenü von Dolphin als Kopie zurück.
+      der Eisscholle als Kopie zurück.
     </p>
   </description>
-  <launchable type="desktop-id">eisscholle-kde.desktop</launchable>
+  <launchable type="desktop-id">eisscholle.desktop</launchable>
   <url type="homepage">https://eisscholle.rust-werkstatt.de</url>
   <provides>
-    <binary>eisscholle-kde</binary>
+    <binary>eisscholle-cosmic</binary>
   </provides>
   <categories>
     <category>System</category>

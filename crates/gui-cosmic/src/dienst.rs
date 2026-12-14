@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Verbindung zum Hintergrunddienst (`eisscholle-daemon`) über D-Bus.
 //!
-//! **Warum?** Die Oberfläche soll nichts selbst entscheiden, was auch die
-//! KDE-Variante wissen muss. Beide fragen deshalb denselben Dienst. Ist der
+//! **Warum?** Die Oberfläche soll nichts selbst entscheiden, was auch Tray-Symbol
+//! und Kommandozeile wissen müssen. Alle fragen deshalb denselben Dienst. Ist der
 //! Dienst (noch) nicht erreichbar, fällt die Oberfläche auf die lokale Prüfung
 //! zurück und sagt das offen (siehe `main.rs`).
 
@@ -137,7 +137,7 @@ pub async fn jetzt_sichern() -> Result<String, String> {
 
 /// Lässt den Dienst das fehlende Programm des Prüfpunkts `kennung` installieren.
 ///
-/// Das Passwortfenster zeigt Plasma (Polkit), nicht die Eisscholle. Die Antwort
+/// Das Passwortfenster zeigt der Desktop (Polkit), nicht die Eisscholle. Die Antwort
 /// kommt erst nach der Installation.
 pub async fn paket_installieren(kennung: String) -> Result<String, String> {
     verbinden()

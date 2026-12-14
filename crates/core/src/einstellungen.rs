@@ -16,79 +16,6 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-/// Bevorzugte grafische Oberfläche beim Start über `eisscholle-start`.
-///
-/// Früher hieß die reine-Rust-Oberfläche „iced"; seit sie eine COSMIC-App ist
-/// (libcosmic), heißt sie `cosmic`. Alte Einstellungsdateien mit `"iced"` werden
-/// weiter gelesen und gelten als `cosmic`.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Oberflaeche {
-    /// Automatisch: unter KDE Plasma `eisscholle-kde` (falls vorhanden), sonst `eisscholle-cosmic`.
-    #[default]
-    Auto,
-    /// Immer KDE Plasma (Kirigami), sofern installiert.
-    Kde,
-    /// Immer die COSMIC-App (libcosmic).
-    #[serde(alias = "iced")]
-    Cosmic,
-}
-
-impl Oberflaeche {
-    /// Alle Varianten in Anzeigereihenfolge.
-    pub const ALLE: [Self; 3] = [Self::Auto, Self::Kde, Self::Cosmic];
-
-    /// Technischer Bezeichner (`"auto"`, `"kde"`, `"cosmic"`).
-    pub fn kennung(self) -> &'static str {
-        match self {
-            Self::Auto => "auto",
-            Self::Kde => "kde",
-            Self::Cosmic => "cosmic",
-        }
-    }
-
-    /// Parst einen Bezeichner; unbekannte Werte fallen auf [`Self::Auto`] zurück.
-    /// Das alte `iced` gilt als `cosmic`.
-    pub fn aus_kennung(s: &str) -> Self {
-        match s.trim().to_ascii_lowercase().as_str() {
-            "kde" => Self::Kde,
-            "cosmic" | "iced" => Self::Cosmic,
-            _ => Self::Auto,
-        }
-    }
-
-    /// Lesbare Bezeichnung für die Einstellungen.
-    pub fn anzeigename(self) -> &'static str {
-        match self {
-            Self::Auto => "Automatisch (Plasma → KDE, sonst COSMIC)",
-            Self::Kde => "KDE Plasma (Kirigami)",
-            Self::Cosmic => "COSMIC (libcosmic)",
-        }
-    }
-
-    /// Wählt das auszuführende Programm anhand von Desktop-Umgebung und Verfügbarkeit von `eisscholle-kde`.
-    pub fn programm(self, xdg_current_desktop: &str, hat_kde: bool) -> &'static str {
-        match self {
-            Self::Cosmic => "eisscholle-cosmic",
-            Self::Kde => {
-                if hat_kde {
-                    "eisscholle-kde"
-                } else {
-                    "eisscholle-cosmic"
-                }
-            }
-            Self::Auto => {
-                let d = xdg_current_desktop.to_ascii_lowercase();
-                if hat_kde && (d.contains("kde") || d.contains("plasma")) {
-                    "eisscholle-kde"
-                } else {
-                    "eisscholle-cosmic"
-                }
-            }
-        }
-    }
-}
-
 /// Alles, was dauerhaft gemerkt wird.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -98,8 +25,6 @@ pub struct Einstellungen {
     /// Datenträger, bei denen der Nutzer die Frage „Als Sicherung verwenden?"
     /// nicht mehr sehen will.
     pub nicht_fragen: Vec<String>,
-    /// Bevorzugte grafische Oberfläche (`auto`, `kde` oder `cosmic`).
-    pub oberflaeche: Oberflaeche,
 }
 
 impl Einstellungen {
@@ -171,7 +96,6 @@ mod tests {
         let e = Einstellungen {
             ziel_uuid: Some("A-1".into()),
             nicht_fragen: vec!["B-2".into()],
-            oberflaeche: Oberflaeche::Kde,
         };
         speichern(&pfad, &e).unwrap();
         assert_eq!(laden(&pfad).unwrap(), e);
@@ -204,39 +128,20 @@ mod tests {
         let e = Einstellungen {
             ziel_uuid: Some("ZIEL".into()),
             nicht_fragen: vec!["NEIN".into()],
-            ..Einstellungen::default()
         };
         assert!(!e.soll_fragen("ZIEL"));
         assert!(!e.soll_fragen("NEIN"));
         assert!(e.soll_fragen("NEU"));
     }
 
-    /// Alte Dateien mit `"iced"` gelten als COSMIC; gespeichert wird `"cosmic"`.
+    /// Dateien älterer Versionen mit dem entfallenen Feld `oberflaeche`
+    /// (Wahl zwischen KDE und iced/COSMIC) werden weiter gelesen.
     #[test]
-    fn altes_iced_wird_cosmic() {
-        let pfad = temp("iced").join("e.json");
+    fn altes_feld_oberflaeche_wird_ignoriert() {
+        let pfad = temp("alt").join("e.json");
         fs::create_dir_all(pfad.parent().unwrap()).unwrap();
-        fs::write(&pfad, r#"{"oberflaeche":"iced"}"#).unwrap();
+        fs::write(&pfad, r#"{"ziel_uuid":"Z","oberflaeche":"kde"}"#).unwrap();
         let e = laden(&pfad).unwrap();
-        assert_eq!(e.oberflaeche, Oberflaeche::Cosmic);
-        speichern(&pfad, &e).unwrap();
-        assert!(fs::read_to_string(&pfad).unwrap().contains(r#""cosmic""#));
-        assert_eq!(Oberflaeche::aus_kennung("iced"), Oberflaeche::Cosmic);
-        assert_eq!(Oberflaeche::aus_kennung("COSMIC"), Oberflaeche::Cosmic);
-    }
-
-    /// Unter Plasma startet KDE (wenn installiert), sonst immer die COSMIC-App.
-    #[test]
-    fn programmwahl() {
-        let auto = Oberflaeche::Auto;
-        assert_eq!(auto.programm("KDE", true), "eisscholle-kde");
-        assert_eq!(auto.programm("KDE", false), "eisscholle-cosmic");
-        assert_eq!(auto.programm("COSMIC", true), "eisscholle-cosmic");
-        assert_eq!(auto.programm("GNOME", true), "eisscholle-cosmic");
-        assert_eq!(Oberflaeche::Kde.programm("COSMIC", true), "eisscholle-kde");
-        assert_eq!(
-            Oberflaeche::Cosmic.programm("KDE", true),
-            "eisscholle-cosmic"
-        );
+        assert_eq!(e.ziel_uuid.as_deref(), Some("Z"));
     }
 }
