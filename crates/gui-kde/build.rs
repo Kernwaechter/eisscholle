@@ -16,6 +16,7 @@ fn main() {
         .include("cpp")
         .include("/usr/include/KF6/KCoreAddons")
         .include("/usr/include/KF6/KI18n")
+        .include("/usr/include/KF6/KI18nQml")
         .include("/usr/include/KF6/KIconThemes")
         .include("/usr/include/x86_64-linux-gnu/qt6")
         .include("/usr/include/x86_64-linux-gnu/qt6/QtCore")
